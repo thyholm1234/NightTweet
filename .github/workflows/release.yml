@@ -66,6 +66,12 @@ jobs:
           del bundle["bundle"]["resources"]["../.ort/cpu/lib/libonnxruntime.so.1.31.1"]
           bundle["bundle"]["resources"][f"../.ort/{os.environ['ORT']}/lib/{os.environ['ORTSRC']}"] = os.environ["ORTDST"]
           # Windows: the Visual C++ runtime goes next to the program, where Windows looks first
+          # MSI accepts only numeric versions: 2.0.0-alpha.1 becomes 2.0.0.1 there (the .exe keeps the real version)
+          import re, tomllib
+          ver = tomllib.loads(pathlib.Path("Cargo.toml").read_text())["workspace"]["package"]["version"]
+          m = re.fullmatch(r"(\d+\.\d+\.\d+)(?:-[A-Za-z]+\.(\d+))?", ver)
+          if m:
+              bundle["bundle"].setdefault("windows", {})["wix"] = {"version": f"{m.group(1)}.{m.group(2) or 0}"}
           if pathlib.Path("src-tauri/vcrt").is_dir():
               for f in sorted(pathlib.Path("src-tauri/vcrt").glob("*.dll")):
                   bundle["bundle"]["resources"][f"vcrt/{f.name}"] = f.name
@@ -92,6 +98,11 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         shell: bash
         run: |
+          # unset signing variables whose secret is empty: an empty APPLE_CERTIFICATE made the macOS build try to import
+          # a certificate that is not there (unsigned builds are fine until the secrets are added)
+          for v in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD; do
+            if [ -z "${!v}" ]; then unset "$v"; fi
+          done
           FEATURES="${{ matrix.features }}"
           if [ -n "${{ vars.TAURI_UPDATER_PUBKEY }}" ]; then FEATURES="${FEATURES:+$FEATURES,}updater"; fi
           cd src-tauri
