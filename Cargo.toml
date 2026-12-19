@@ -54,7 +54,7 @@ futures-util = "0.3"
 reqwest = { version = "0.12", default-features = false, features = ["json", "cookies", "stream"] }
 tokio-tungstenite = "0.27"
 tempfile = "3"
-qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+qrcode = { version = "0.15", default-features = false, features = ["svg"] }
 clap = { version = "4", features = ["derive", "env"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
