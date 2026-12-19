@@ -16,11 +16,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # One installer per platform (ADR-015): the GPU build of ONNX Runtime also holds the CPU provider, so the same
-          # app uses TensorRT/CUDA when the NVIDIA libraries are installed and the CPU otherwise.
-          - { name: linux, os: ubuntu-22.04, variant: standard, ort: cuda12, features: "cuda,tensorrt", bundles: "appimage,deb,rpm" }
-          - { name: windows, os: windows-latest, variant: standard, ort: win-cuda12, features: "cuda,tensorrt", bundles: "nsis,msi" }
-          - { name: macos, os: macos-15, variant: standard, ort: osx-arm64, features: "coreml", bundles: "dmg,app" }
+          # One small installer per platform (ADR-025): the CPU build of ONNX Runtime and no models. The app fetches the
+          # models on first use, and on an NVIDIA computer the GPU pack (CUDA, cuDNN and ONNX Runtime for CUDA) when the
+          # person asks for it. The CUDA provider is compiled in and used once that runtime is there.
+          - { name: linux, os: ubuntu-22.04, variant: standard, ort: cpu, ortsrc: "libonnxruntime.so.1.31.1", ortdst: "ort/libonnxruntime.so.1", features: "cuda,tensorrt", bundles: "appimage,deb,rpm" }
+          - { name: windows, os: windows-latest, variant: standard, ort: win-cpu, ortsrc: "*.dll", ortdst: "ort/", features: "cuda,tensorrt", bundles: "nsis,msi" }
+          - { name: macos, os: macos-15, variant: standard, ort: osx-arm64, ortsrc: "libonnxruntime.1.31.1.dylib", ortdst: "ort/libonnxruntime.dylib", features: "coreml", bundles: "dmg,app" }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -37,24 +38,37 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf
-      - name: Web app
-        run: python3 build.py
-      - name: Models (the release of models/manifest.json, checksum-verified)
-        run: python3 tools/fetch_models.py --wait 2700
+      - name: Web app (desktop variant without models)
+        run: python3 build.py --desktop
       - name: ONNX Runtime ${{ matrix.ort }}
         run: python3 tools/fetch_ort.py ${{ matrix.ort }}
+      - name: Visual C++ runtime next to the program (Windows)
+        # ONNX Runtime needs it and not every Windows has it: an app-local copy, so the user installs nothing
+        if: startsWith(matrix.os, 'windows')
+        shell: bash
+        run: |
+          mkdir -p src-tauri/vcrt
+          for f in vcruntime140.dll vcruntime140_1.dll msvcp140.dll; do cp "/c/Windows/System32/$f" src-tauri/vcrt/; done
+          ls -la src-tauri/vcrt
       - name: Resources and updater channel for this variant
         shell: python
         env:
           VARIANT: ${{ matrix.variant }}
           ORT: ${{ matrix.ort }}
+          ORTSRC: ${{ matrix.ortsrc }}
+          ORTDST: ${{ matrix.ortdst }}
           REPO: ${{ github.repository }}
           PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
         run: |
           import json, os, pathlib
           bundle = json.loads(pathlib.Path("src-tauri/tauri.bundle.conf.json").read_text())
-          del bundle["bundle"]["resources"]["../.ort/cpu/lib/*"]
-          bundle["bundle"]["resources"][f"../.ort/{os.environ['ORT']}/lib/*"] = "ort/"
+          # one copy of ONNX Runtime under the name the engine looks for (symbolic links would be copied three times)
+          del bundle["bundle"]["resources"]["../.ort/cpu/lib/libonnxruntime.so.1.31.1"]
+          bundle["bundle"]["resources"][f"../.ort/{os.environ['ORT']}/lib/{os.environ['ORTSRC']}"] = os.environ["ORTDST"]
+          # Windows: the Visual C++ runtime goes next to the program, where Windows looks first
+          if pathlib.Path("src-tauri/vcrt").is_dir():
+              for f in sorted(pathlib.Path("src-tauri/vcrt").glob("*.dll")):
+                  bundle["bundle"]["resources"][f"vcrt/{f.name}"] = f.name
           # updater artifacts need plugins.updater, so only with the key (else Tauri stops: "plugins > updater doesn't exist")
           if os.environ.get("PUBKEY"):
               bundle["bundle"]["createUpdaterArtifacts"] = True
@@ -88,6 +102,8 @@ jobs:
           mkdir -p out
           find target/release/bundle -type f \( -name "*.exe" -o -name "*.msi" -o -name "*.deb" -o -name "*.rpm" -o -name "*.AppImage" -o -name "*.dmg" -o -name "*.tar.gz" -o -name "*.sig" \) -exec cp {} out/ \;
           ls -la out
+          # the installers must stay small (ADR-025): models and the CUDA runtime are fetched by the app
+          for f in out/*; do s=$(wc -c < "$f"); if [ "$s" -gt 200000000 ]; then echo "::error::$f is $s bytes"; exit 1; fi; done
       - uses: actions/upload-artifact@v4
         with:
           name: installers-${{ matrix.name }}

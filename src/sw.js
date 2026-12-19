@@ -1,12 +1,15 @@
 // Nattræk service worker (generated into dist/sw.js by build.py).
 //  - the app shell is cached when the worker installs, under a name that contains the build hash
 //  - pages: network first, cache when offline; other shell files: cache first (their URLs carry ?v=<hash>)
-//  - models (/assets/models/): cached the first time they are fetched, then served from the cache
+//  - third-party runtimes (/assets/vendor/) are not pre-cached: the one variant this browser uses is cached the first
+//    time it is fetched, so a first visit downloads only the app itself
+//  - models (/assets/models/) are left alone: the page stores them in IndexedDB itself, a second copy here only
+//    doubled the space they take
 //  - /api/ and anything that is not a GET to this origin is never touched
 const VERSION = "__VERSION__";
 const SHELL = __SHELL__;
 const SHELL_CACHE = "nattraek-shell-" + VERSION;
-const MODEL_CACHE = "nattraek-models";
+const MODEL_CACHE = "nattraek-models";   // from earlier versions: removed on activate
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(SHELL_CACHE).then(async (c) => {
@@ -17,7 +20,7 @@ self.addEventListener("install", (e) => {
 
 self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k.startsWith("nattraek-shell-") && k !== SHELL_CACHE) await caches.delete(k);
+    for (const k of await caches.keys()) if ((k.startsWith("nattraek-shell-") && k !== SHELL_CACHE) || k === MODEL_CACHE) await caches.delete(k);
     await self.clients.claim();
   })());
 });
@@ -27,7 +30,7 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
   if (req.headers.has("range")) return;   // audio and model streaming go straight to the network
   if (req.mode === "navigate") { e.respondWith(networkFirst(req)); return; }
-  if (url.pathname.startsWith("/assets/models/")) { e.respondWith(cacheFirst(req, MODEL_CACHE)); return; }
+  if (url.pathname.startsWith("/assets/models/")) return;
   e.respondWith(cacheFirst(req, SHELL_CACHE));
 });
 

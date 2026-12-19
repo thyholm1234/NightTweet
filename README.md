@@ -92,6 +92,7 @@ docker compose exec nattraek nattraek token reset admin      # nyt token
   }
   ```
 
+- **Store modeller i web-udgaven.** En administrator kan hente BirdNET+ V3.0, Perch v2 og BirdNET+ Geomodel V4.1 til serveren under «Modeller». Derefter kan alle brugere hente dem til deres browser, som kører dem med ONNX Runtime på grafikkortet (WebGPU) eller processoren. På et GTX 1650 når Perch ca. 190× realtid i browseren. Hver browser henter modellen én gang (345–415 MB).
 - **Sikkerhed.** Containeren kører som ikke-root med skrivebeskyttet filsystem, uden capabilities og med `no-new-privileges`. Login er begrænset til 5 forsøg i minuttet pr. IP. Detaljer står i [`docs/security.md`](docs/security.md).
 - **Billedet** `ghcr.io/thyholm1234/nighttweet` findes til amd64 og arm64 (f.eks. Raspberry Pi 4/5). Det er lille, fordi det ikke indeholder ONNX Runtime eller ONNX-modeller: analysen sker i browseren.
 
@@ -99,12 +100,22 @@ docker compose exec nattraek nattraek token reset admin      # nyt token
 
 Hent installeren til din platform under [Releases](https://github.com/thyholm1234/NightTweet/releases): AppImage, `.deb` og `.rpm` til Linux, `.exe` og `.msi` til Windows og `.dmg` til macOS. Der er endnu ikke lavet en udgivelse. Indtil da kan du bygge programmet selv (se [Udvikling](#udvikling)).
 
+| Linux | Fil |
+| --- | --- |
+| Ubuntu, Debian, Mint, Pop!_OS | `.deb`: `sudo apt install ./Nattraek_*.deb` |
+| Fedora, RHEL, Rocky, openSUSE | `.rpm`: `sudo dnf install ./Nattraek-*.rpm` |
+| Arch, Manjaro og andre | AppImage: gør filen kørbar og start den |
+
+Windows: `.exe` (henter selv WebView2, hvis det mangler) eller `.msi`.
+
+**Installeren er lille, og programmet henter selv resten.** Ved første analyse henter det BirdNET V2.4 (67 MB med geomodellen). De andre modeller hentes under «Modeller». Har computeren et NVIDIA-kort, tilbyder System-siden GPU-pakken (ca. 2,5 GB). Hver fil kontrolleres mod en fast SHA-256.
+
 Programmet har sin egen motor, så der skal ikke installeres Python. Det vælger selv den hurtigste vej og falder tilbage til CPU, hvis grafikkortet svigter. Årsagen står på System-siden.
 
 ![System-siden: grafikkort, processor og selvtest af lydmotoren](docs/images/system.webp)
 
-- **NVIDIA (Linux og Windows).** Kun driveren skal være installeret. Klik «Hent GPU-understøttelse» på System-siden, så hentes CUDA 12 og cuDNN 9 (ca. 2 GB) direkte fra NVIDIA ind i programmets egen mappe. Uden pakken kører programmet på CPU. På Mac bruges CoreML.
-- **Flere modeller.** Under «Modeller» kan BirdNET+ V3.0 (11.725 klasser), Perch v2 (14.795 klasser) og BirdNET+ Geomodel V4.1 hentes direkte fra udgiverne (Zenodo, Hugging Face, GitHub). De kører kun i den native motor.
+- **NVIDIA (Linux og Windows).** Kun driveren skal være installeret. Klik «Hent GPU-understøttelse» på System-siden, så hentes det, der mangler: CUDA 12 og cuDNN 9 fra NVIDIA og ONNX Runtime til CUDA fra Microsoft. Har computeren allerede CUDA 12 eller cuDNN 9 (CUDA toolkit, distributionens pakker, conda, pip, DaVinci Resolve, Ollama), bruges de derfra, så hentningen bliver mindre end de op til 2,5 GB. Programmet skal genstartes én gang bagefter. Uden pakken kører programmet på CPU. På Mac bruges CoreML.
+- **Flere modeller.** Under «Modeller» kan BirdNET+ V3.0 (11.725 klasser), Perch v2 (14.795 klasser) og BirdNET+ Geomodel V4.1 hentes direkte fra udgiverne (Zenodo, Hugging Face, GitHub).
 - **Del på netværket.** Slå det til på System-siden, så kan telefonen på samme netværk bruge computerens grafikkort. Den forbinder via en QR-kode, som indeholder et token. Uden HTTPS sendes tokenet i klartekst, så brug det kun på et netværk, du stoler på.
 - **Optimér til denne computer.** Knappen på System-siden måler alle veje (motor, batchstørrelse, tråde, GPU-FFT) og vælger den hurtigste. Hver batchstørrelse kontrolleres, så en størrelse, der giver forkerte tal på grafikkortet, aldrig vælges. Under «Avanceret» kan du selv vælge.
 

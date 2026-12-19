@@ -7,7 +7,8 @@ import { store } from "./common.js";
 import { parseLabel } from "./species.js";
 import { registerMelSpecLayer } from "./birdnet-layer.js";
 import { chirpityKernels, chirpitySpec } from "./chirpity-spec.js";
-import { engine, detect } from "./transport/index.js";
+import { engine, detect, transport } from "./transport/index.js";
+import { openOnnxRunner, fetchFile as fetchOnnxFile, removeFile as removeOnnxFile, resetSessions as resetOnnx } from "./onnx.js";
 
 const DB_NAME = "nattraek", DB_VER = 1, STORE = "models";
 const ACTIVE_KEY = "nattraek.activeModel";
@@ -134,7 +135,7 @@ export function loadTf(prefer) {
     } catch { /* optional */ }
     prefer = prefer || self.__tfBackend || (store.get("nattraek.perf", null) || {}).backend;   // chosen by "Optimér" on the System page
     // the worker pool and the native engine are ways of running, not tf backends: the main thread uses WebGL
-    if (prefer === "pool" || prefer === "native" || (prefer === "webgpu" && !allowGpu)) prefer = "webgl";
+    if (prefer === "pool" || prefer === "native" || /^onnx-/.test(prefer || "") || (prefer === "webgpu" && !allowGpu)) prefer = "webgl";
     const bad = new Set(store.get("nattraek.badbackends", []));
     const order = [...(prefer ? [prefer] : []), "webgl", ...(allowGpu ? ["webgpu"] : []), "wasm", "cpu"]
       .filter((b) => b !== "wasm" || wasmOk).filter((b, i, a) => a.indexOf(b) === i && (!bad.has(b) || b === "cpu"));
@@ -287,6 +288,8 @@ function to2d(tf, y) {
  * and returns { data: Float32Array(n × classes), classes }.
  */
 export async function openRunner(rec) {
+  // BirdNET+ V3.0, Perch v2, Geomodel V4.1 from the server: onnxruntime-web (ADR-024)
+  if (rec.format === "onnx") return openOnnxRunner(rec.onnx, (store.get("nattraek.perf", null) || {}).onnxEp);
   const nLabels = (rec.labels || []).length;
   if (rec.format === "tflite") {
     const { tf, tflite } = await loadTflite();
@@ -542,10 +545,12 @@ export async function installFromServer(id, onStatus = () => {}) {
 
 /** Catalogue grouped in families (several versions each); companions (geo models) belong to their main model. */
 export async function catalogueStatus() {
-  const [web, mine, eng] = await Promise.all([loadCatalogue().catch(() => []), listModels().catch(() => []), engineDownloads()]);
-  const cat = [...web, ...eng];
+  const [web, mine, eng, srv] = await Promise.all([loadCatalogue().catch(() => []), listModels().catch(() => []), engineDownloads(), serverOnnxDownloads()]);
+  // a server without an engine (Docker) hands out the files and the browser runs them; else the engine has them
+  const cat = [...web, ...(srv.length ? srv : eng)];
   const stat = (c) => {
     const m = mine.find((x) => sameModel(x, c));
+    if (c.browser) return { ...c, installed: !!m && m.format === "onnx", update: false, rec: m };
     // an engine model is ready when its files are there; the record in the browser is made on "Brug"
     if (c.native) return { ...c, installed: c.engineInstalled, update: false, rec: m };
     return { ...c, installed: !!m, update: !!m && !!m.version && m.version !== c.version, rec: m };
@@ -568,7 +573,17 @@ export async function ensureModel(onStatus = () => {}) {
   if (have) return have;
   const mine = (await listModels()).find((m) => m.kind === "classifier" && m.supported);
   if (mine) { activeModel.set(mine.name); return mine; }
-  if (engine()) { const v = await engineModelRecord().catch(() => null); if (v) return v; }   // desktop app / server: no download needed
+  if (engine()) {
+    const v = await engineModelRecord().catch(() => null);   // desktop app / server: the engine has it
+    if (v) return v;
+    // the desktop installers carry no models (ADR-025): the engine fetches BirdNET V2.4 the first time
+    const list = engine().modelDownloads ? await engine().modelDownloads().catch(() => []) : [];
+    const d = list.find((x) => x.id === "birdnet-v2.4");
+    if (d && !d.installed) {
+      onStatus("Henter BirdNET V2.4 første gang …");
+      return installNative("birdnet-v2.4", (t) => onStatus(`BirdNET V2.4 første gang: ${t}`));
+    }
+  }
   const cat = await loadCatalogue();
   const main = cat.filter((c) => !c.companionOf), def = main.find((c) => c.default) || main[0];
   return def ? installFromServer(def.id, onStatus) : null;
@@ -599,16 +614,21 @@ const geoCache = new Map();
 export async function geoScores(geoRec, lat, lon, week) {
   const key = `${geoRec.name}|${lat.toFixed(2)}|${lon.toFixed(2)}|${week}`;
   if (geoCache.has(key)) return geoCache.get(key);
-  if (geoRec.format === "native") {
-    // a geomodel that only exists in the engine (BirdNET+ Geomodel V4.1)
+  if (geoRec.format === "native" || (geoRec.format === "onnx" && (await engineHas(geoRec.nativeId)))) {
+    // a geomodel run by the engine (BirdNET+ Geomodel V4.1 in the desktop app or on a server with an engine)
     const out = Float32Array.from(await engine().geoScores(geoRec.nativeId, lat, lon, week));
     geoCache.set(key, out);
     return out;
   }
   const runner = await openRunner(geoRec);
   try {
-    const { data } = await runner.run(new Float32Array([lat, lon, week]), 1, 3);
-    const out = Float32Array.from(data);
+    // Geomodel V4.1 has no "whole year" input: the maximum over weeks 1–48, as in the engine
+    const weeks = geoRec.yearByWeeks && week < 1 ? Array.from({ length: 48 }, (_, i) => i + 1) : [week];
+    const input = new Float32Array(weeks.length * 3);
+    weeks.forEach((w, i) => input.set([lat, lon, w], i * 3));
+    const { data, classes } = await runner.run(input, weeks.length, 3);
+    const out = Float32Array.from(data.subarray(0, classes));
+    for (let i = 1; i < weeks.length; i++) for (let c = 0; c < classes; c++) out[c] = Math.max(out[c], data[i * classes + c]);
     geoCache.set(key, out);
     return out;
   } finally { runner.dispose(); }
@@ -716,7 +736,7 @@ function benchIsolated(b, rec, quick, onStatus) {
  */
 export async function benchmarkBackends(rec, onStatus = () => {}) {
   const sec = rec.chunkSamples / (rec.sampleRate || 48000);
-  const desktop = !!engine() && !!nativeIdFor(rec);
+  const desktop = !!engine() && !!nativeIdFor(rec) && (rec.format !== "onnx" || (await engineHas(rec.nativeId)));
   const results = [];   // one row per way of running: { backend, setting, x, error, detail }
   const row = (backend, setting, x, extra = {}) => results.push({ backend, setting, x: x ? Math.round(x) : null, ...extra });
   // desktop app: the native engine (ONNX Runtime; GPU if the machine has one) measures itself
@@ -745,7 +765,13 @@ export async function benchmarkBackends(rec, onStatus = () => {}) {
   // a model that only exists in the engine (BirdNET+ V3.0, Perch v2) has no browser path to measure
   const browserOk = rec.format !== "native";
   let gl = { rows: [], best: null };
-  if (browserOk) {
+  if (browserOk && rec.format === "onnx") {
+    // a downloaded ONNX model: onnxruntime-web on the graphics card (WebGPU) and on the processor (WebAssembly)
+    for (const ep of [...(navigator.gpu ? ["webgpu"] : []), "wasm"]) {
+      try { const b = await benchOnnx(rec, ep, onStatus); row("onnx-" + ep, `${b.B} ad gangen`, b.x, { batch: b.B, detail: b.rows.map((x) => `${x.B}: ${Math.round(x.x)}×`).join(" · ") }); if (!gl.best || b.x > gl.best.x) gl = { best: b }; }
+      catch (err) { row("onnx-" + ep, "", 0, { error: err.message || String(err) }); }
+    }
+  } else if (browserOk) {
   for (const b of ["webgl", ...(navigator.gpu ? ["webgpu"] : [])]) {
     let g;
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -761,7 +787,7 @@ export async function benchmarkBackends(rec, onStatus = () => {}) {
   // app always, because sound that cannot go to the engine (the demo night, files joined end to end) takes a
   // browser path, and there the CPU may beat WebGL
   }
-  if (browserOk && (desktop || !gl.best) && typeof Worker !== "undefined" && rec.format !== "tflite" && rec.kind !== "geo") {
+  if (browserOk && (desktop || !gl.best) && typeof Worker !== "undefined" && rec.format !== "tflite" && rec.format !== "onnx" && rec.kind !== "geo") {
     try {
       const tried = [];
       for (const w of [...new Set([Math.max(2, Math.floor(defaultWorkers() / 2)), defaultWorkers()])]) {
@@ -777,13 +803,42 @@ export async function benchmarkBackends(rec, onStatus = () => {}) {
   // the fastest way inside the page, for sound the engine cannot read
   const browserWin = results.filter((r) => r.x && r.backend !== "native").sort((a, b) => b.x - a.x)[0] || null;
   if (win) {
+    const onnxWin = results.filter((r) => r.x && /^onnx-/.test(r.backend)).sort((a, b) => b.x - a.x)[0];
     store.set("nattraek.perf", { backend: win.backend, workers: win.workers ?? (browserWin && browserWin.workers), batch: win.batch, model: rec.name, x: win.x, at: Date.now(),
-      browser: browserWin ? browserWin.backend : null });
-    for (const r of results) if ((r.backend === "webgl" || r.backend === "webgpu") && r.batch) store.set(`nattraek.batch.${rec.name}|${r.backend}`, r.batch);
+      browser: browserWin ? browserWin.backend : null, onnxEp: onnxWin ? onnxWin.backend.slice(5) : undefined });
+    for (const r of results) if ((r.backend === "webgl" || r.backend === "webgpu" || /^onnx-/.test(r.backend)) && r.batch) store.set(`nattraek.batch.${rec.name}|${r.backend}`, r.batch);
   }
   const out = { results, winner: win, model: rec.name, at: Date.now(), desktop };
   store.set("nattraek.perf.results", out);   // stays on the System page until the next measurement
   return out;
+}
+/** Measures a downloaded ONNX model with onnxruntime-web on one execution provider (wrong numbers are rejected). */
+async function benchOnnx(rec, ep, onStatus = () => {}) {
+  const N = rec.chunkSamples, sec = N / (rec.sampleRate || 32000), rows = [];
+  const label = ep === "wasm" ? "processor" : "WebGPU";
+  onStatus(`ONNX Runtime (${label}): indlæser ${rec.name} …`);
+  await resetOnnx();   // a fresh session: an earlier graphics-card error leaves the old one unusable
+  let runner = await openOnnxRunner(rec.onnx, ep), why = "";
+  for (const B of ep === "wasm" ? [2, 4] : [2, 4, 8, 16]) {
+    const x = new Float32Array(B * N);
+    for (let i = 0; i < x.length; i++) x[i] = Math.sin(i * 0.05) * 0.3 + (Math.random() - 0.5) * 0.2;
+    onStatus(`ONNX Runtime (${label}): ${B} ad gangen …`);
+    try {
+      await runner.warm(B, N);
+      if (!(await batchIsSane(runner, B, N))) { why = `forkerte tal ved ${B} ad gangen`; break; }
+      const t0 = performance.now();
+      for (let k = 0; k < 2; k++) await runner.run(x, B, N);
+      rows.push({ B, x: ((B * 2) / ((performance.now() - t0) / 1000)) * sec });
+    } catch (err) {
+      // a big model can run out of graphics memory at a large batch: keep what worked, with a fresh session
+      why = `${B} ad gangen fejlede (${String(err.message || err).split(".")[0].slice(0, 80)})`;
+      await resetOnnx();
+      break;
+    }
+  }
+  if (!rows.length) throw new Error(why || "ingen størrelse virkede");
+  const best = rows.reduce((a, c) => (c.x > a.x ? c : a));
+  return { B: best.B, x: best.x, rows };
 }
 /**
  * Does the GPU FFT make a difference on this computer? Times BirdNET's two spectrogram layers alone and the whole
@@ -843,17 +898,24 @@ export function resetPerf() {
 /** Analyse with the fastest known path; if the graphics backend breaks, fall back to the next one and go on. */
 export async function analyse(src, rec, opts = {}) {
   const status = opts.onStatus || (() => {});
-  if (rec.format !== "tflite" && rec.format !== "native") await autoPath(rec, status);
+  if (rec.format !== "tflite" && rec.format !== "native" && rec.format !== "onnx") await autoPath(rec, status);
   const perf = store.get("nattraek.perf", null);
   // "Avanceret" on the System page: a batch size the user chose applies to every model (still checked on the card)
   if (perf && perf.manual && perf.batch && !opts.batch) opts = { ...opts, batch: perf.batch };
   // desktop app / server: the engine analyses the file when it can get at it (a path registered in Rust, or an upload)
   let viaBrowser = perf && perf.backend;
-  if (nativeIdFor(rec) && !(perf && perf.backend !== "native")) {
+  // a browser ONNX model goes to the engine only when the engine has it too
+  const engineCan = nativeIdFor(rec) && (rec.format !== "onnx" || (await engineHas(rec.nativeId)));
+  if (engineCan && !(perf && perf.backend !== "native")) {
     try {
+      // files opened one after another: the engine analyses each file and the times are moved into place
+      if (src.kind === "concat" && src.parts.every((p) => p.src.nativeId || p.src.file)) {
+        const r = await analyseEngineParts(src, rec, opts);
+        if (r) return r;
+      }
       const source = await engine().sourceFor(src, status);
       if (source) return await analyseEngine(src, rec, { ...opts, source });
-      if (rec.format === "native") throw new Error("Denne optagelse kan ikke sendes til motoren (sammenlagte filer og demo-lyd analyseres i browseren)");
+      if (rec.format === "native") throw new Error(src.kind === "demo" ? "Demo-natten er lavet i siden og findes ikke som fil, så motoren kan ikke analysere den. Åbn en lydfil." : "Denne optagelse kan ikke sendes til motoren. Åbn den som en almindelig lydfil.");
       // the demo night and joined files stay in the page: use the fastest way measured there, and say so
       viaBrowser = perf && perf.browser;
       status(`${src.kind === "demo" ? "Demo-natten er lavet i programmet og findes ikke som fil" : "Sammenlagte filer kan ikke sendes til motoren"}, så den analyseres i browseren (${viaBrowser === "pool" ? "CPU-tråde" : "grafikkort via WebGL"}). Åbn en lydfil for at bruge motoren …`);
@@ -863,7 +925,7 @@ export async function analyse(src, rec, opts = {}) {
       status(`Motoren fejlede (${String(err.message || err).slice(0, 80)}). Bruger browserens vej i stedet …`);
     }
   }
-  if (viaBrowser === "pool" && rec.format !== "tflite" && rec.kind !== "geo") {
+  if (viaBrowser === "pool" && rec.format !== "tflite" && rec.format !== "onnx" && rec.kind !== "geo") {
     try { return await analysePool(src, rec, opts); }
     catch (err) {
       if (opts.signal && opts.signal.aborted) throw err;
@@ -875,6 +937,13 @@ export async function analyse(src, rec, opts = {}) {
   } catch (err) {
     if (opts.signal && opts.signal.aborted) throw err;
     if (rec.format === "tflite") throw err;
+    if (rec.format === "onnx") {   // WebGPU failed: the same model on the processor (WebAssembly)
+      if ((store.get("nattraek.perf", null) || {}).onnxEp === "wasm") throw err;
+      await resetOnnx();
+      store.set("nattraek.perf", { ...(store.get("nattraek.perf", null) || {}), onnxEp: "wasm" });
+      status(`Grafikkortet fejlede (${String(err.message || err).slice(0, 60)}). Prøver processoren …`);
+      return analyseOnce(src, rec, opts);
+    }
     const next = await fallbackBackend();
     if (!next) throw err;
     status(`Grafikbackenden fejlede (${String(err.message || err).slice(0, 60)}). Prøver ${next} …`);
@@ -947,6 +1016,114 @@ export async function removeNative(id) {
   const list = await T.modelRemove(id);
   for (const m of await listModels()) if (m.nativeId && !list.some((d) => d.id === m.nativeId && d.installed) && list.some((d) => d.id === m.nativeId)) await deleteModel(m.name);
   return list;
+}
+
+// ---------------------------------------------------------------- downloaded models in the browser (ADR-024)
+const engineIds = new WeakMap();
+/** Does the current engine (desktop app, server) have model `id`? Cached per engine for the page's life. */
+export async function engineHas(id) {
+  const T = engine();
+  if (!T || !id) return false;
+  if (!engineIds.has(T)) engineIds.set(T, T.modelsList().then((l) => new Set(l.map((m) => m.id))).catch(() => new Set()));
+  return (await engineIds.get(T)).has(id);
+}
+
+/** A record for a downloadable model run by onnxruntime-web in the page (`d` from the server's download list). */
+function onnxRecord(d, labels, T) {
+  const profile = /^perch/.test(d.id) ? "perch" : "birdnet";
+  return {
+    name: d.name, kind: d.kind, format: "onnx", supported: true, profile, sampleRate: d.sample_rate, chunkSamples: d.window_samples,
+    labels, classes: d.classes, nativeId: d.id, catalogId: d.id, yearByWeeks: !!d.year_by_weeks,
+    threshold: profile === "perch" ? 0.3 : 0.5, created: Date.now(), size: d.model_bytes,
+    onnx: { url: T.downloadFileUrl(d.id), sha256: d.model_sha256, bytes: d.model_bytes, input: d.input, scores: d.outputs[0], emb: d.embeddings ? d.outputs[1] : null, softmax: d.output === "softmax" },
+    meta: { catalogId: d.id, version: d.version },
+  };
+}
+
+/** The server the page came from, when it is the one to fetch downloadable models from (not its own engine). */
+function onnxServer() {
+  const T = transport();
+  return T && T.kind === "server" && T.downloadFileUrl && engine() !== T ? T : null;
+}
+
+/** Downloadable models on the server, as catalogue entries the browser runs itself. */
+async function serverOnnxDownloads() {
+  await detect().catch(() => null);
+  const T = onnxServer();
+  if (!T) return [];
+  const list = await T.modelDownloads().catch(() => []);
+  return list.map((d) => ({ id: d.id, name: d.name, family: d.family, familyName: d.family_name, version: d.version,
+    description: d.description.replace(/ Kører i motoren \(skrivebordsprogram eller server\)\./, ""), kind: d.kind,
+    companionOf: d.companion_of || undefined, source: d.source, licence: d.licence, bytes: d.model_bytes,
+    serverInstalled: d.installed, browser: true }));
+}
+
+/**
+ * Fetches a downloadable model into this browser: the server fetches it from the publisher first if it has not
+ * (administrators only), then the page fetches the file and label list from the server, checks the SHA-256 and keeps
+ * them. Companions (Geomodel V4.1 with BirdNET+ V3.0) come along. The classifier becomes the active model.
+ */
+export async function installOnnx(id, onStatus = () => {}) {
+  const T = onnxServer();
+  if (!T) throw new Error("Modellen kan kun hentes fra en Nattræk-server");
+  let list = await T.modelDownloads();
+  const want = (l) => [l.find((x) => x.id === id), ...l.filter((x) => x.companion_of === id)].filter(Boolean);
+  if (!want(list).length) throw new Error("Serveren kender ikke modellen");
+  if (want(list).some((x) => !x.installed)) {
+    const u = T.user && T.user();
+    if (!u || !u.admin) throw new Error(`${want(list)[0].name} er ikke hentet på serveren endnu. Bed en administrator hente den her på siden.`);
+    list = await T.modelInstall(id, (p) => {
+      if (p.phase === "download" && p.total) onStatus(`Serveren henter ${p.file} fra udgiveren … ${Math.round((p.done / p.total) * 100)} % (${fmtMB(p.done)} af ${fmtMB(p.total)})`);
+      else if (p.phase === "labels") onStatus("Serveren gør artslisten klar …");
+    });
+  }
+  let main = null;
+  for (const d of want(list)) {
+    const labels = await T.downloadLabels(d.id);
+    const rec = onnxRecord(d, labels, T);
+    await fetchOnnxFile(rec.onnx, d.name, onStatus);
+    for (const m of await listModels()) if (m.catalogId === d.id || m.name === rec.name) await deleteModel(m.name);
+    await putModel(rec);
+    if (d.id === id) main = rec;
+  }
+  if (main && main.kind !== "geo") activeModel.set(main.name);
+  onStatus(`Starter ${main.name} …`);
+  const t = await testModel(main).catch(() => null);
+  return { ...main, backend: t ? t.backend : "onnx" };
+}
+
+/** Removes a downloadable model (and its companions) from this browser; the server keeps its files. */
+export async function removeOnnx(id) {
+  for (const m of await listModels()) {
+    if (m.format === "onnx" && (m.catalogId === id || (m.kind === "geo" && /^birdnet-geo-v4/.test(m.catalogId) && id === "birdnet-v3.0"))) {
+      await removeOnnxFile(m.onnx);
+      await deleteModel(m.name);
+    }
+  }
+}
+
+/** Files opened one after another, analysed by the engine one file at a time; detections are moved to their place
+ * in the joined recording. Null when a part cannot be sent to the engine. (No embeddings: their time grid would not
+ * be even across the joins.) */
+async function analyseEngineParts(src, rec, opts) {
+  const T = engine(), from = opts.from ?? 0, to = opts.to ?? src.duration;
+  const onProgress = opts.onProgress || (() => {}), total = Math.max(1e-6, to - from);
+  const all = [];
+  let backend = "", step = 0, done = 0;
+  for (const p of src.parts) {
+    const a = Math.max(from, p.offset), b = Math.min(to, p.offset + p.duration);
+    if (b <= a) continue;
+    const source = await T.sourceFor(p.src, opts.onStatus || (() => {}));
+    if (!source) return null;
+    const shift = (d) => ({ ...d, t: +(d.t + p.offset).toFixed(3) });
+    const r = await analyseEngine(p.src, rec, { ...opts, source, from: a - p.offset, to: b - p.offset,
+      onProgress: (f, dets) => onProgress(Math.min(1, (done + f * (b - a)) / total), all.concat(dets.map(shift))) });
+    for (const d of r.dets) all.push(shift(d));
+    backend = r.backend; step = r.step; done += b - a;
+    if (opts.signal && opts.signal.aborted) break;
+  }
+  onProgress(1, all);
+  return { dets: all, backend, step, embeddings: null, runner: null };
 }
 
 /** One job in the engine (desktop: Rust in this process; server: its engine): decoding, resampling, windows, inference
@@ -1129,7 +1306,8 @@ export async function analyseOnce(src, rec, { from = 0, to = src.duration, floor
   const gpu = /webgpu|webgl/.test(runner.backend);
   // batch size: what "Optimér til denne computer" found, else a safe default. (Trying many sizes during an analysis
   // filled the graphics memory with buffers and left the card returning zeros, so that is done on the System page only.)
-  let B = batch || +store.get(`nattraek.batch.${rec.name}|${runner.backend}`, 0) || (gpu ? 16 : 2);
+  // a downloaded ONNX model is 5–10× larger than BirdNET V2.4: 8 windows is the safe start on a small graphics card
+  let B = batch || +store.get(`nattraek.batch.${rec.name}|${runner.backend}`, 0) || (gpu ? (rec.format === "onnx" ? 8 : 16) : 2);
   // read, resample and filter the next batch while the model is busy with the current one
   const prepare = async (t) => {
     const n = Math.max(1, Math.min(B, Math.ceil((to - t) / step - 1e-6)));

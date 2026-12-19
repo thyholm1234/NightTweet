@@ -40,7 +40,7 @@ export function showOnboarding() {
           <p>Nattræk finder fuglekald i dine natoptagelser med BirdNET og Chirpity, viser dem i et spektrogram og laver nattens totaler, klar til Trektellen.</p>
           <ul class="onb-list">
             <li><b>Alt sker på din computer.</b> Lydfilerne sendes ingen steder hen.</li>
-            <li><b>Modellerne følger med</b>, så du kan gå i gang med det samme, også uden internet.</li>
+            <li><b>Modellerne hentes, når du skal bruge dem.</b> Ved første analyse henter programmet BirdNET V2.4 (67 MB). Bagefter virker det uden internet.</li>
             <li>Guiden tager under et minut. Du kan altid finde indstillingerne igen under <b>System</b>.</li>
           </ul>
           <div class="onb-foot"><button class="btn btn-sm" data-skip>Spring guiden over</button><button class="btn btn-primary" data-next autofocus>Kom i gang</button></div>`;
@@ -85,7 +85,7 @@ export function showOnboarding() {
         return;
       }
       box.innerHTML = `<p>Fundet: <b>${dev}</b>.</p>
-        <p>Nattræk kan analysere på grafikkortet, men skal bruge NVIDIA's CUDA- og cuDNN-biblioteker. De følger ikke med installeren. Programmet kan hente dem direkte fra NVIDIA (ca. ${fmtBytes(pack.download_bytes)}) og kontrollerer hver fil.</p>
+        <p>Nattræk kan analysere på grafikkortet, men skal bruge NVIDIA's CUDA- og cuDNN-biblioteker og ONNX Runtime til CUDA. De følger ikke med installeren. Programmet kan hente dem direkte fra NVIDIA og Microsoft (ca. ${fmtBytes(pack.download_bytes)}) og kontrollerer hver fil. Bagefter skal programmet genstartes én gang.</p>
         <p class="small muted">På mindre grafikkort kan processoren være lige så hurtig. Under System → Automatisk optimering kan du sammenligne bagefter. Uden pakken virker alt stadig, bare på processoren.</p>
         <div class="mode-choices">
           <button class="mode-choice" data-install><b>Hent GPU-understøttelse</b><span>Ca. ${fmtBytes(pack.download_bytes)} fra developer.download.nvidia.com. Du kan arbejde videre, når den er hentet.</span></button>

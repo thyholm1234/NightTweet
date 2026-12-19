@@ -105,8 +105,13 @@ enum Cmd {
 #[derive(Subcommand)]
 enum GpuPackCmd {
     Status,
-    /// Download (about 2 GB) and install; accepts NVIDIA's licence terms for CUDA and cuDNN
-    Install,
+    /// Download and install what is missing (CUDA 12 and cuDNN 9 already on the computer are used from where they
+    /// are); accepts NVIDIA's licence terms for CUDA and cuDNN
+    Install {
+        /// Fetch every part from NVIDIA, also those the computer already has
+        #[arg(long)]
+        own: bool,
+    },
     Remove,
 }
 
@@ -205,7 +210,14 @@ fn engine(cli: &Cli) -> Result<Arc<Engine>, String> {
     }
     Ok(Arc::new(Engine::new(EngineConfig {
         model_dir: model_dir(cli),
-        runtime_dirs: runtime_dirs(),
+        runtime_dirs: {
+            // ONNX Runtime for CUDA from the GPU pack first (ADR-025)
+            let mut d = runtime_dirs();
+            if let Some(o) = nattraek_core::gpu_pack::ort_runtime_dir(&cli.data.join("gpu-pack")) {
+                d.insert(0, o);
+            }
+            d
+        },
         cache_dir: Some(cli.data.join("cache")),
         gpu_pack_dir: Some(cli.data.join("gpu-pack")),
         download_dir: Some(cli.data.join("models")),
@@ -447,7 +459,7 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
                     let s = gpu_pack::status(&dir, has_cuda);
                     println!("{}", serde_json::to_string_pretty(&s).map_err(|e| e.to_string())?);
                 }
-                GpuPackCmd::Install => {
+                GpuPackCmd::Install { own } => {
                     let s = gpu_pack::status(&dir, has_cuda);
                     if !s.supported {
                         return Err("denne udgave har ikke CUDA, eller platformen har ingen GPU-pakke".into());
@@ -455,12 +467,17 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
                     if !s.driver_ok {
                         return Err(s.message);
                     }
+                    if !own {
+                        for r in &s.reused {
+                            eprintln!("Findes allerede på computeren og bruges derfra: {r}");
+                        }
+                    }
                     eprintln!(
-                        "Henter NVIDIA CUDA 12 og cuDNN 9 (ca. {} MB) fra developer.download.nvidia.com.\n\
+                        "Henter det, der mangler (ca. {} MB), fra NVIDIA og Microsoft.\n\
                          Ved at installere accepterer du NVIDIA's licensvilkår for CUDA Toolkit og cuDNN.",
                         s.download_bytes / 1_000_000
                     );
-                    gpu_pack::install(&dir, &CancellationToken::new(), &|p| {
+                    gpu_pack::install(&dir, *own, &CancellationToken::new(), &|p| {
                         if p.phase == "download" && p.total > 0 {
                             eprint!(
                                 "\r[{}/{}] {}: {} / {} MB   ",
@@ -487,9 +504,10 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
         Cmd::Models {
             cmd: ModelsCmd::Available,
         } => {
-            for d in nattraek_core::downloads::status(&cli.data.join("models")) {
+            // the shipped models (fetched from the models release) and the large ones from their publishers
+            for d in engine(&cli)?.downloads() {
                 println!(
-                    "{:<18} {:<26} {:<11} {}",
+                    "{:<24} {:<26} {:<11} {}",
                     d.id,
                     d.name,
                     if d.installed { "installeret" } else { "kan hentes" },
@@ -506,24 +524,25 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
             cmd: ModelsCmd::Install { id },
         } => {
             let dir = cli.data.join("models");
-            nattraek_core::downloads::install(&dir, id, &CancellationToken::new(), &|p| {
-                if p.phase == "download" && p.total > 0 {
-                    eprint!(
-                        "\r{}: {} / {} MB      ",
-                        p.file,
-                        p.done / 1_000_000,
-                        p.total / 1_000_000
-                    );
-                }
-            })
-            .map_err(|e| e.to_string())?;
+            engine(&cli)?
+                .install_model(id, &CancellationToken::new(), &|p| {
+                    if p.phase == "download" && p.total > 0 {
+                        eprint!(
+                            "\r{}: {} / {} MB      ",
+                            p.file,
+                            p.done / 1_000_000,
+                            p.total / 1_000_000
+                        );
+                    }
+                })
+                .map_err(|e| e.to_string())?;
             eprintln!("\n{id} er installeret i {}", dir.display());
             Ok(ExitCode::SUCCESS)
         }
         Cmd::Models {
             cmd: ModelsCmd::Remove { id },
         } => {
-            nattraek_core::downloads::remove(&cli.data.join("models"), id).map_err(|e| e.to_string())?;
+            engine(&cli)?.remove_model(id).map_err(|e| e.to_string())?;
             eprintln!("{id} er fjernet");
             Ok(ExitCode::SUCCESS)
         }

@@ -8,8 +8,8 @@ where it comes from, its licence, and what was changed.
 
 ## What this means in practice
 
-* **The builds are for non-commercial use only.** The web build, the Docker image and the desktop installers contain
-  BirdNET V2.4, Chirpity Nocmig and FrogNET (CC BY-NC-SA 4.0) and Nighthawk (CC BY-NC 4.0). The AGPL licence of the
+* **The builds are for non-commercial use only.** The web build and the Docker image contain, and the desktop app
+  fetches, BirdNET V2.4, Chirpity Nocmig and FrogNET (CC BY-NC-SA 4.0) and Nighthawk (CC BY-NC 4.0). The AGPL licence of the
   code does not lift those terms; the models are separate works distributed alongside the program. Anyone who wants to use Nattræk commercially must leave those models out or get
   permission from their authors.
 * **Converted models stay under their original licence.** The ONNX files in the `models-*` releases are adaptations of
@@ -25,6 +25,9 @@ Licence texts: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4
 
 ## Models shipped with the app
 
+The web build and the Docker image contain the TF.js files below. The desktop installers contain none of them: the
+desktop app fetches the ONNX files from the project's models release on first use (ADR-025).
+
 | Model | In the repository / builds | Source | Licence | Changes made by Nattræk |
 | --- | --- | --- | --- | --- |
 | **BirdNET GLOBAL 6K V2.4** | `src/assets/models/birdnet-v2.4` (TF.js); `birdnet-v2.4.fp32/fp16.onnx` | K. Lisa Yang Center for Conservation Bioacoustics, Cornell Lab of Ornithology, and Chemnitz University of Technology. TF.js export as distributed in [Chirpity-Electron](https://github.com/Mattk70/Chirpity-Electron) | CC BY-NC-SA 4.0 | TF.js files unchanged. ONNX: converted; the model's `MelSpecLayerSimple` rebuilt as ONNX operations; FP16 copy with the audio front end kept in FP32 |
@@ -36,7 +39,8 @@ Licence texts: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4
 ## Models downloaded on request (not in the builds)
 
 The desktop app and the server fetch these from their publishers when the user asks. Each file is checked against a
-fixed SHA-256 (`crates/core/src/downloads.rs`).
+fixed SHA-256 (`crates/core/src/downloads.rs`). A browser signed in to a Nattræk server can then fetch the same,
+unchanged files from that server (checked against the same SHA-256) and run them itself (ADR-024).
 
 | Model | Source | Licence |
 | --- | --- | --- |
@@ -58,6 +62,7 @@ fixed SHA-256 (`crates/core/src/downloads.rs`).
 | Software | Where | Licence |
 | --- | --- | --- |
 | TensorFlow.js, its WebGPU and WebAssembly backends, TFLite web API | `src/assets/vendor` | Apache 2.0 |
+| onnxruntime-web 1.31.1 (BirdNET+ V3.0, Perch v2 and Geomodel V4.1 in the browser) | `src/assets/vendor/ort`, fetched by `tools/fetch_ort_web.py` (SHA-512 checked) | MIT (Microsoft) |
 | ONNX Runtime | desktop installers (`ort/`), fetched by `tools/fetch_ort.py` | MIT |
 | Tauri and the Rust crates in `Cargo.lock` | desktop app, server | MIT, Apache 2.0, BSD, ISC, Zlib, MPL 2.0 and similar; `cargo deny check licenses` enforces the list in `deny.toml` |
 

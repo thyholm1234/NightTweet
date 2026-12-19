@@ -1,7 +1,7 @@
 // "Modeller og filtre": pick BirdNET / Perch / own model, manage stored models, location + geo
 // filter, and the advanced detection filters (all saved instantly in the browser).
 import { $, $$, esc, initShell, toast } from "./common.js";
-import { PROFILES, listModels, getModel, putModel, deleteModel, activeModel, importModelFiles, installFromServer, installNative, adoptNative, removeNative, catalogueStatus, fmtMB, testModel, birdnetWeek } from "./models.js";
+import { PROFILES, listModels, getModel, putModel, deleteModel, activeModel, importModelFiles, installFromServer, installNative, adoptNative, removeNative, installOnnx, removeOnnx, catalogueStatus, fmtMB, testModel, birdnetWeek } from "./models.js";
 import { filters, computeGeoSet, nightTimes } from "./filters.js";
 import { engine } from "./transport/index.js";
 import { danishFor } from "./species.js";
@@ -63,13 +63,16 @@ async function renderCatalogue() {
     const comps = sel.companions || [];
     const compNote = comps.length ? comps.map((c) => `${esc(c.name)} ${c.installed ? "✓" : "(hentes med)"}`).join(", ") : "";
     const need = !sel.installed || comps.some((c) => !c.installed);
-    const state = !sel.installed ? `<span class="off-dot"></span>Ikke hentet (${fmtMB(sel.bytes + comps.reduce((a, c) => a + c.bytes, 0))})`
+    const size = fmtMB(sel.bytes + comps.reduce((a, c) => a + c.bytes, 0));
+    const state = !sel.installed && sel.browser ? `<span class="off-dot"></span>${sel.serverInstalled ? `Klar på serveren – hentes til browseren (${size})` : `Ikke hentet på serveren endnu (${size})`}`
+      : !sel.installed ? `<span class="off-dot"></span>Ikke hentet (${size})`
       : sel.update ? `<span class="ok-dot"></span>Ny udgave ${esc(sel.version)} findes` : `<span class="ok-dot"></span>Klar til brug${isAct ? " · i brug" : ""}`;
-    let btn = need || sel.update ? `<button class="btn btn-sm btn-primary" type="button" data-install="${esc(sel.id)}"${sel.native ? " data-native" : ""}>${sel.installed ? "Opdatér" : "Hent og brug"}</button>`
+    let btn = need || sel.update ? `<button class="btn btn-sm btn-primary" type="button" data-install="${esc(sel.id)}"${sel.native ? " data-native" : ""}${sel.browser ? " data-onnx" : ""}>${sel.installed ? "Opdatér" : "Hent og brug"}</button>`
       : isAct ? "" : sel.rec ? `<button class="btn btn-sm btn-primary" type="button" data-pick-cat="${esc(sel.rec.name)}">Brug</button>`
       : `<button class="btn btn-sm btn-primary" type="button" data-adopt="${esc(sel.id)}">Brug</button>`;
     if (sel.native && sel.installed) btn += ` <button class="btn btn-sm" type="button" data-remove-native="${esc(sel.id)}">Slet filerne</button>`;
     if (sel.native && !sel.installed) btn += ` <span class="small muted">Kører i ${engineKind()}</span>`;
+    if (sel.browser && sel.installed) btn += ` <button class="btn btn-sm" type="button" data-remove-onnx="${esc(sel.id)}">Slet fra browseren</button>`;
     const versions = f.versions.length > 1
       ? `<label class="small muted">Version <select class="select" data-version="${esc(f.family)}" style="width:auto;display:inline-block;height:28px">${f.versions.map((v) => `<option value="${esc(v.id)}"${v.id === sel.id ? " selected" : ""}>${esc(v.version)}${v.installed ? " ✓" : ""}</option>`).join("")}</select></label>` : `<span class="small muted">Version ${esc(sel.version)}</span>`;
     return `<article class="profile${isAct ? " is-active" : ""}"><div class="profile-h"><h3>${esc(f.name)}</h3>${isAct ? '<span class="active-pill">i brug</span>' : ""}</div>
@@ -78,7 +81,8 @@ async function renderCatalogue() {
       ${compNote ? `<p class="small muted" style="margin:0">Følger med: ${compNote}</p>` : ""}
       <p class="status">${state}</p><div class="btn-line">${btn}</div>
       <details><summary>Kilde og licens</summary><p>${esc(sel.source || "")}</p><p class="muted">Licens: ${esc(sel.licence || "ukendt")}</p></details></article>`;
-  }).join("") + (engine() ? "" : `<p class="small muted" style="grid-column:1/-1">BirdNET+ V3.0, Perch v2 og BirdNET+ Geomodel V4.1 er for store til browseren: de kører i skrivebordsprogrammet eller på en Nattræk-server, hvor de hentes her på siden.</p>`);
+  }).join("") + (engine() || fams.some((f) => f.versions.some((v) => v.browser)) ? ""
+    : `<p class="small muted" style="grid-column:1/-1">BirdNET+ V3.0, Perch v2 og BirdNET+ Geomodel V4.1 hentes gennem en Nattræk-server eller i skrivebordsprogrammet: udgiverne tillader ikke, at en side henter filerne direkte.</p>`);
 }
 const engineKind = () => (engine() && engine().kind === "server" ? "serverens motor" : "programmets motor");
 $("[data-catalogue]").addEventListener("change", (e) => {
@@ -90,6 +94,12 @@ $("[data-catalogue]").addEventListener("click", (e) => {
   if (pick) { activeModel.set(pick.dataset.pickCat); toast("Model valgt"); render(); return; }
   const adopt = e.target.closest("[data-adopt]");
   if (adopt) { adoptNative(adopt.dataset.adopt).then((r) => { toast(`${r ? r.name : "Modellen"} er valgt`); render(); refreshGeo(); }).catch((err) => { msg.textContent = "✗ " + err.message; }); return; }
+  const rmo = e.target.closest("[data-remove-onnx]");
+  if (rmo) {
+    if (!confirm("Slet modellen fra denne browser? Serveren beholder den, så den kan hentes igen.")) return;
+    removeOnnx(rmo.dataset.removeOnnx).then(() => { toast("Modellen er slettet fra browseren"); render(); refreshGeo(); }).catch((err) => { msg.textContent = "✗ " + err.message; });
+    return;
+  }
   const rm = e.target.closest("[data-remove-native]");
   if (rm) {
     if (!confirm("Slet modellens filer fra denne computer? Den kan hentes igen senere.")) return;
@@ -99,7 +109,7 @@ $("[data-catalogue]").addEventListener("click", (e) => {
   const inst = e.target.closest("[data-install]");
   if (!inst) return;
   inst.disabled = true;
-  (inst.hasAttribute("data-native") ? installNative : installFromServer)(inst.dataset.install, (t) => (msg.textContent = t))
+  (inst.hasAttribute("data-onnx") ? installOnnx : inst.hasAttribute("data-native") ? installNative : installFromServer)(inst.dataset.install, (t) => (msg.textContent = t))
     .then((r) => { msg.textContent = `✓ “${r.name}” er klar (${r.classes} arter, ${r.backend}) og valgt til analyse`; toast("Modellen er klar"); })
     .catch((err) => { msg.textContent = "✗ " + err.message; })
     .finally(async () => { await render(); refreshGeo(); });
@@ -124,8 +134,10 @@ async function render() {
       m.name === act ? '<span class="active-pill">i brug</span>' : "",
       m.supported === false ? '<span class="chip bad"><span class="dot"></span>input ikke understøttet</span>' : "",
     ].join(" ");
-    const nat = m.format === "native";
-    const meta = nat
+    const nat = m.format === "native" || m.format === "onnx";
+    const meta = m.format === "onnx"
+      ? `${m.labels.length} ${geo ? "arter" : "klasser"} · ${fmtMB(m.size || 0)} · kører i browseren (ONNX Runtime: grafikkort, ellers processor)${m.chunkSamples ? ` · ${(m.chunkSamples / m.sampleRate).toFixed(1)} s ved ${m.sampleRate / 1000} kHz` : ""}`
+      : nat
       ? `${m.labels.length} ${geo ? "arter" : "klasser"} · kører i ${engineKind()}${m.chunkSamples ? ` · ${(m.chunkSamples / m.sampleRate).toFixed(1)} s ved ${m.sampleRate / 1000} kHz` : ""}`
       : geo
       ? `${m.labels.length} arter · ${fmtMB(m.size || 0)} · ${esc(m.format)} · input: breddegrad, længdegrad, uge`

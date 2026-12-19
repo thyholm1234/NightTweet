@@ -6,11 +6,17 @@
 2. Each page in src/pages/<name>.html becomes dist/<route>/index.html; pages include
    shared pieces with {{name}} (src/partials/<name>.html).
 3. src/assets is copied to dist/assets.
+
+    python3 build.py             the web edition (Docker, static hosting): everything, pre-compressed
+    python3 build.py --desktop   the desktop app's web view (ADR-025): no TF.js models and no onnxruntime-web (the
+                                 native engine analyses and fetches its models itself), no .gz/.br copies (Tauri
+                                 compresses what it embeds), so the installer stays small
 """
 import os
 import pathlib
 import re
 import shutil
+import sys
 import subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -89,10 +95,17 @@ def unique_logo_ids(html):
     return re.sub(r"url\(#lm-cut\)", uid("url", "url(#lm-cut-{})"), html)
 
 
-def write_model_catalogue():
+def write_model_catalogue(empty=False):
     """Every folder in assets/models with a model.meta.json becomes an entry in assets/models/index.json –
-    the catalogue the app reads to offer (and automatically fetch) models from this server."""
+    the catalogue the app reads to offer (and automatically fetch) models from this server. The desktop build gets an
+    empty catalogue: its engine lists and fetches the models."""
     import json
+    if empty:
+        out = DIST / "assets" / "models" / "index.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text('{"models": []}', encoding="utf-8")
+        print("model catalogue -> empty (desktop: the engine fetches the models)")
+        return
     root = SRC / "assets" / "models"
     entries = []
     for meta in sorted(root.glob("*/model.meta.json")):
@@ -234,7 +247,10 @@ def write_pwa(version):
     }
     (DIST / "manifest.webmanifest").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
     shell = ["/" + f.relative_to(DIST).as_posix() for f in sorted(DIST.rglob("*"))
-             if f.is_file() and f.suffix not in {".gz", ".br"} and "assets/models/" not in f.as_posix() and f.name != "sw.js"]
+             if f.is_file() and f.suffix not in {".gz", ".br"} and "assets/models/" not in f.as_posix()
+             # third-party runtimes (TF.js backends, TFLite, ONNX Runtime): only the variant this browser really uses
+             # is fetched, and the service worker keeps it then (cache first); pre-caching all of them cost 21 MB
+             and "assets/vendor/" not in f.as_posix() and f.name != "sw.js"]
     shell = [("/" + u[1:-len("index.html")] if u.endswith("/index.html") else u) for u in shell]
     sw = (SRC / "sw.js").read_text(encoding="utf-8").replace("__VERSION__", version).replace("__SHELL__", json.dumps(shell))
     (DIST / "sw.js").write_text(sw, encoding="utf-8")
@@ -262,7 +278,13 @@ def precompress():
 
 
 def main():
+    desktop = "--desktop" in sys.argv[1:]
     build_wasm()
+    if not desktop:
+        # onnxruntime-web for the downloaded models in the browser (ADR-024): fetched and checked, not in git
+        sys.path.insert(0, str(ROOT / "tools"))
+        import fetch_ort_web
+        fetch_ort_web.ensure(quiet=True)
     if DIST.exists():
         shutil.rmtree(DIST)
     DIST.mkdir(parents=True)
@@ -273,7 +295,8 @@ def main():
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(html, encoding="utf-8")
         print("wrote", out.relative_to(ROOT))
-    shutil.copytree(SRC / "assets", DIST / "assets", ignore=lambda d, names: [n for n in names if n in SKIP_ASSETS])
+    skip = SKIP_ASSETS | ({"models", "ort"} if desktop else set())
+    shutil.copytree(SRC / "assets", DIST / "assets", ignore=lambda d, names: [n for n in names if n in skip])
     print("copied assets")
     # the licences travel with every build (web, Docker image, desktop app): models in assets/ are non-commercial
     for name, out in (("LICENSE", "LICENSE.txt"), ("THIRD_PARTY_NOTICES.md", "THIRD_PARTY_NOTICES.txt")):
@@ -281,10 +304,11 @@ def main():
             # a byte-order mark, so browsers read æøå right although the server sends plain text/plain
             (DIST / out).write_text("\ufeff" + (ROOT / name).read_text(encoding="utf-8"), encoding="utf-8")
     patch_tflite()
-    write_model_catalogue()
+    write_model_catalogue(empty=desktop)
     v = version_assets()
     write_pwa(v)
-    precompress()
+    if not desktop:
+        precompress()
 
 
 if __name__ == "__main__":

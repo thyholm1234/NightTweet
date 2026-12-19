@@ -41,6 +41,9 @@ pub struct ModelEntry {
     pub window_samples: usize,
     pub classes: usize,
     pub labels: String,
+    /// SHA-256 of the label file (checked when it is downloaded).
+    #[serde(default)]
+    pub labels_sha256: Option<String>,
     pub output: OutputKind,
     pub inputs: Vec<String>,
     pub outputs: Vec<String>,
@@ -98,6 +101,12 @@ impl Manifest {
             .iter()
             .find(|m| m.id == id)
             .ok_or_else(|| Error::ModelMissing(id.to_string()))
+    }
+
+    /// Are the FP32 file and the labels of `entry` there (shipped, or downloaded into its folder)?
+    pub fn is_present(&self, entry: &ModelEntry) -> bool {
+        let d = self.dir_of(entry);
+        entry.file(&Precision::Fp32).is_some_and(|f| d.join(&f.file).exists()) && d.join(&entry.labels).exists()
     }
 
     fn dir_of<'a>(&'a self, entry: &'a ModelEntry) -> &'a Path {

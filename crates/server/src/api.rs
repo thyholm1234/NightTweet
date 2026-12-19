@@ -964,6 +964,39 @@ async fn data_push(State(st): State<S>, a: Auth, Json(p): Json<PushJson>) -> R<J
     Ok(Json(json!({ "seq": seq })))
 }
 
+// ---------------------------------------------------------------- downloaded model files for the browser (ADR-024)
+/// The installed ONNX file of a downloadable model, for the browser (onnxruntime-web). Supports Range requests.
+async fn download_file(
+    State(st): State<S>,
+    _a: Auth,
+    Path(id): Path<String>,
+    req: axum::extract::Request,
+) -> R<Response> {
+    use tower::ServiceExt;
+    let (model, _) = st.engine.download_paths(&id).ok_or_else(ApiError::not_found)?;
+    let res = tower_http::services::ServeFile::new(model)
+        .oneshot(req)
+        .await
+        .map_err(ApiError::internal)?;
+    let mut res = res.map(Body::new);
+    res.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/octet-stream"),
+    );
+    res.headers_mut().insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("private, max-age=86400"),
+    );
+    Ok(res)
+}
+
+/// The converted label list (`Scientific_Common` per class) of an installed downloadable model.
+async fn download_labels(State(st): State<S>, _a: Auth, Path(id): Path<String>) -> R<Response> {
+    let (_, labels) = st.engine.download_paths(&id).ok_or_else(ApiError::not_found)?;
+    let text = tokio::fs::read_to_string(labels).await.map_err(ApiError::internal)?;
+    Ok(([(header::CONTENT_TYPE, "text/plain; charset=utf-8")], text).into_response())
+}
+
 // ---------------------------------------------------------------- router
 async fn api_not_found() -> ApiError {
     ApiError::not_found()
@@ -1008,7 +1041,9 @@ pub fn router(state: S) -> Router {
         .route("/api/jobs/{id}/audio", get(job_audio))
         .route("/api/jobs/{id}/spectrogram", get(job_spectrogram))
         .route("/api/jobs/{id}/embeddings", get(job_embeddings))
-        .route("/api/engine/benchmark", post(benchmark));
+        .route("/api/engine/benchmark", post(benchmark))
+        .route("/api/models/downloads/{id}/file", get(download_file))
+        .route("/api/models/downloads/{id}/labels", get(download_labels));
     let mut app = Router::new()
         .route("/healthz", get(healthz))
         .merge(quick)

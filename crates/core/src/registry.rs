@@ -142,11 +142,12 @@ impl ModelRegistry {
         let geo = entry.kind == "geo";
         let mut failures: Vec<String> = Vec::new();
         if !cpu_only && !geo {
-            let precision = if gpu_fp16(id, settings) {
-                Precision::Fp16
-            } else {
-                Precision::Fp32
-            };
+            // FP16 only when its file is there: the installers fetch the FP32 files (ADR-025)
+            let fp16 = gpu_fp16(id, settings)
+                && entry
+                    .file(&Precision::Fp16)
+                    .is_some_and(|f| self.manifest.verified_path(entry, f).is_ok());
+            let precision = if fp16 { Precision::Fp16 } else { Precision::Fp32 };
             let batch = settings.gpu_batch.clamp(1, 512);
             let input = entry.inputs.first().map(String::as_str).unwrap_or("audio");
             let shape = Shape {
@@ -156,7 +157,9 @@ impl ModelRegistry {
             };
             for c in providers::for_mode(settings.provider) {
                 if let Some(e) = self.missing.lock().map_err(|_| poisoned())?.get(c.name) {
-                    failures.push(format!("{}: {e}", providers::describe(c.name)));
+                    if !e.contains("not enabled in this build") {
+                        failures.push(format!("{}: {e}", providers::describe(c.name)));
+                    }
                     continue;
                 }
                 let opts = SessionOptions {
@@ -175,6 +178,16 @@ impl ModelRegistry {
                         });
                     }
                     Err(e) => {
+                        // the CPU build of ONNX Runtime in the installer has no GPU providers at all (ADR-025): that is
+                        // the normal case without the GPU pack, not something to warn about on every analysis
+                        if e.to_string().contains("not enabled in this build") {
+                            tracing::info!("{id}: {} not in this ONNX Runtime", c.name);
+                            self.missing
+                                .lock()
+                                .map_err(|_| poisoned())?
+                                .insert(c.name, e.to_string());
+                            continue;
+                        }
                         tracing::warn!("{id}: {} unavailable: {e}", c.name);
                         if e.to_string().contains("Failed to load library") {
                             self.missing

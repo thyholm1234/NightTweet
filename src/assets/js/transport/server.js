@@ -140,3 +140,9 @@ export async function modelInstallCancel() {
 export async function modelRemove(id) { await api("DELETE", `/api/models/downloads/${encodeURIComponent(id)}`); return modelDownloads(); }
 export const geoScores = (model, lat, lon, week) => api("GET", `/api/geo?lat=${lat}&lon=${lon}&week=${week}${model ? "&model=" + encodeURIComponent(model) : ""}`);
 export const openUrl = (url) => window.open(url, "_blank", "noopener");
+/** A downloaded model's file and label list on this server, for the browser (ADR-024). */
+export const downloadFileUrl = (id) => `/api/models/downloads/${encodeURIComponent(id)}/file`;
+export async function downloadLabels(id) {
+  const r = await api("GET", `/api/models/downloads/${encodeURIComponent(id)}/labels`, undefined, { raw: true });
+  return (await r.text()).split("\n").filter((l) => l.trim());
+}

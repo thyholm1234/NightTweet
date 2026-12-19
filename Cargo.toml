@@ -4,7 +4,7 @@ members = ["crates/dsp", "crates/core", "crates/server", "crates/headless", "src
 default-members = ["crates/dsp", "crates/core", "crates/server", "crates/headless"]
 
 [workspace.package]
-version = "2.0.0-alpha.0"
+version = "2.0.0-alpha.1"
 edition = "2021"
 license = "AGPL-3.0-or-later"
 rust-version = "1.92"
@@ -28,6 +28,7 @@ ureq = { version = "3", default-features = false, features = ["rustls-no-provide
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 liblzma = { version = "0.4", features = ["static"] }
 tar = { version = "0.4", default-features = false }
+flate2 = "1"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 libloading = "0.9"
 serde = { version = "1", features = ["derive"] }

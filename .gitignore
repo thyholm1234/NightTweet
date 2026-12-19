@@ -16,3 +16,5 @@ models/*.labels.txt
 src-tauri/tauri.release.conf.json
 /data/
 *.token
+src/assets/vendor/ort/
+src-tauri/vcrt/

@@ -71,7 +71,7 @@ pub fn catalogue() -> Vec<Downloadable> {
             family: "birdnet",
             family_name: "BirdNET",
             version: "3.0.1",
-            description: "BirdNET+ V3.0 – 11.725 klasser (11.709 dyrearter, også frøer, insekter og pattedyr), 3 s lyd ved 32 kHz. Kører i motoren (skrivebordsprogram eller server).",
+            description: "BirdNET+ V3.0 – 11.725 klasser (11.709 dyrearter, også frøer, insekter og pattedyr), 3 s lyd ved 32 kHz.",
             kind: "classifier",
             sample_rate: 32_000,
             window_samples: 96_000,
@@ -132,7 +132,7 @@ pub fn catalogue() -> Vec<Downloadable> {
             family: "perch",
             family_name: "Perch",
             version: "2",
-            description: "Googles Perch v2 – 14.795 klasser (fugle, frøer, insekter, pattedyr og lyde), 5 s lyd ved 32 kHz. Kører i motoren (skrivebordsprogram eller server).",
+            description: "Googles Perch v2 – 14.795 klasser (fugle, frøer, insekter, pattedyr og lyde), 5 s lyd ved 32 kHz.",
             kind: "classifier",
             sample_rate: 32_000,
             window_samples: 160_000,
@@ -178,6 +178,12 @@ fn installed_mark(dir: &Path, id: &str) -> PathBuf {
     dir.join(format!("{id}.installed"))
 }
 
+/// The model file and the converted label file of an installed download (for the browser, ADR-024).
+pub fn installed_paths(dir: &Path, id: &str) -> Option<(PathBuf, PathBuf)> {
+    let d = catalogue().into_iter().find(|d| d.id == id)?;
+    is_installed(dir, &d).then(|| (dir.join(d.model.file), dir.join(labels_file(d.id))))
+}
+
 pub fn is_installed(dir: &Path, d: &Downloadable) -> bool {
     installed_mark(dir, d.id).exists() && dir.join(d.model.file).exists() && dir.join(labels_file(d.id)).exists()
 }
@@ -193,6 +199,7 @@ impl Downloadable {
             window_samples: self.window_samples,
             classes: self.classes,
             labels: labels_file(self.id),
+            labels_sha256: None,
             output: self.output.clone(),
             inputs: vec![self.input.into()],
             outputs: self.outputs.iter().map(|s| s.to_string()).collect(),
@@ -268,6 +275,17 @@ pub struct DownloadStatus {
     /// Bytes still to fetch for this model and the ones that come with it (0 when installed).
     pub download_bytes: u64,
     pub installed: bool,
+    /// What a browser needs to run the ONNX file itself (ADR-024): input and output names, how to read the scores.
+    pub input: String,
+    pub outputs: Vec<String>,
+    /// "probabilities" or "softmax" (Perch: one distribution per window).
+    pub output: String,
+    pub embeddings: Option<usize>,
+    /// Geomodel: week −1 means the maximum over weeks 1–48.
+    pub year_by_weeks: bool,
+    /// Size and SHA-256 of the model file.
+    pub model_bytes: u64,
+    pub model_sha256: String,
 }
 
 pub fn status(dir: &Path) -> Vec<DownloadStatus> {
@@ -304,6 +322,18 @@ pub fn status(dir: &Path) -> Vec<DownloadStatus> {
                 window_samples: d.window_samples,
                 download_bytes: need,
                 installed,
+                input: d.input.into(),
+                outputs: d.outputs.iter().map(|s| s.to_string()).collect(),
+                output: match d.output {
+                    OutputKind::Softmax => "softmax",
+                    OutputKind::Logits => "logits",
+                    OutputKind::Probabilities => "probabilities",
+                }
+                .into(),
+                embeddings: d.embeddings,
+                year_by_weeks: d.year_by_weeks,
+                model_bytes: d.model.size,
+                model_sha256: d.model.sha256.into(),
             }
         })
         .collect()
@@ -354,6 +384,7 @@ pub fn install(dir: &Path, id: &str, token: &CancellationToken, progress: &dyn F
             sha256: a.sha256,
             size: a.size,
             keep: &[],
+            files: &[],
         };
         crate::gpu_pack::download(&archive, &file, token, &|done, _| {
             progress(DownloadProgress {

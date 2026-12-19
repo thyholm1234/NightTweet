@@ -157,7 +157,11 @@ pub fn build(
     gpu_pack_dir: PathBuf,
     download_dir: PathBuf,
 ) -> AppState {
-    let (runtime_dirs, model_dir) = locate(resource_dir.clone());
+    let (mut runtime_dirs, model_dir) = locate(resource_dir.clone());
+    // ONNX Runtime for CUDA from the GPU pack before the CPU build in the installer (ADR-025)
+    if let Some(d) = nattraek_core::gpu_pack::ort_runtime_dir(&gpu_pack_dir) {
+        runtime_dirs.insert(0, d);
+    }
     let settings = load_settings(&config_dir.join("settings.json"));
     let engine = Engine::new(EngineConfig {
         model_dir,

@@ -19,6 +19,7 @@ pub async fn gpu_pack_status(state: State<'_, AppState>) -> ApiResult<GpuPackSta
 #[tauri::command]
 pub async fn gpu_pack_install(
     state: State<'_, AppState>,
+    own: Option<bool>,
     on_progress: Channel<GpuPackProgress>,
 ) -> ApiResult<GpuPackStatus> {
     let token = CancellationToken::new();
@@ -35,7 +36,7 @@ pub async fn gpu_pack_install(
     let dir = state.gpu_pack_dir.clone();
     let engine = state.engine.clone();
     let out = tauri::async_runtime::spawn_blocking(move || {
-        gpu_pack::install(&dir, &token, &|p| {
+        gpu_pack::install(&dir, own.unwrap_or(false), &token, &|p| {
             let _ = on_progress.send(p);
         })?;
         engine.load_gpu_pack(&dir)?;

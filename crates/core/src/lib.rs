@@ -13,6 +13,7 @@ pub mod manifest;
 pub mod model;
 pub mod providers;
 pub mod registry;
+pub mod release_models;
 pub mod runtime;
 pub mod scheduler;
 pub mod types;

@@ -32,6 +32,11 @@ struct Loaded {
 
 static RUNTIME: OnceLock<Result<Loaded, String>> = OnceLock::new();
 
+/// File of the ONNX Runtime library this process loaded, if any.
+pub fn loaded_path() -> Option<PathBuf> {
+    RUNTIME.get().and_then(|r| r.as_ref().ok()).map(|l| l.info.path.clone())
+}
+
 /// The process-wide ONNX Runtime environment, once [`init`] has succeeded.
 pub fn environment() -> Result<&'static ort::environment::Environment> {
     match RUNTIME.get() {

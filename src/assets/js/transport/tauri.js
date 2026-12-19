@@ -11,7 +11,11 @@ export const engineStatus = () => (isNative() ? call("engine_status") : Promise.
 export const modelsList = () => call("models_list");
 export const modelLabels = (id) => call("model_labels", { id });
 /** The request source for `src`: only files that came through Rust have one (else the browser path is used). */
-export async function sourceFor(src) { return src.nativeId ? { kind: "file", id: src.nativeId } : null; }
+/** The engine reads a file opened through the Rust dialog (or dropped / given on the command line) itself. */
+export async function sourceFor(src) {
+  const id = src.nativeId || (src.file && src.file.nativeId);
+  return id ? { kind: "file", id } : null;
+}
 export const settingsGet = () => call("settings_get");
 export const settingsSet = (settings) => call("settings_set", { settings });
 
@@ -94,10 +98,11 @@ export class RemoteFile {
 /** NVIDIA GPU pack: {supported, driver, driver_cuda, driver_ok, device, installed, loaded, version, download_bytes, disk_bytes, message} */
 export const gpuPackStatus = () => call("gpu_pack_status");
 /** Downloads and installs it; `onProgress` gets {phase, archive, index, count, done, total}. Resolves with the new status. */
-export async function gpuPackInstall(onProgress) {
+/** Installs what is missing of the GPU pack; CUDA/cuDNN already on the computer are used from there unless `own`. */
+export async function gpuPackInstall(onProgress, own = false) {
   const ch = new (T().core.Channel)();
   ch.onmessage = onProgress;
-  return call("gpu_pack_install", { onProgress: ch });
+  return call("gpu_pack_install", { own, onProgress: ch });
 }
 export const gpuPackCancel = () => call("gpu_pack_cancel");
 export const gpuPackRemove = () => call("gpu_pack_remove");

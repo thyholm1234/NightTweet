@@ -29,7 +29,7 @@ const fmtBytes = (b) => (b >= 2 ** 30 ? (b / 2 ** 30).toFixed(1) + " GB" : b >= 
     ["Arkitektur", esc(info.arch || "–")],
     ["Største buffer", info.limits.maxBufferSize ? fmtBytes(info.limits.maxBufferSize) : "–"],
     ["Største tekstur", info.limits.maxTextureDimension2D ? `${info.limits.maxTextureDimension2D} px` : "–"],
-    ["Funktioner", info.features.length ? esc(info.features.join(", ")) : "–"],
+    ["Funktioner", info.features.length ? `<details><summary>${info.features.length} funktioner</summary>${esc(info.features.join(", "))}</details>` : "–"],
   ]);
   let storage = "–";
   try { if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); storage = `${fmtBytes(e.usage || 0)} brugt af ${fmtBytes(e.quota || 0)} til rådighed`; } } catch { /* ignore */ }
@@ -141,7 +141,7 @@ $("[data-bench]").addEventListener("click", async (ev) => {
 {
   const out = $("[data-opt-out]"), note = $("[data-opt-note]"), run = $("[data-opt-run]");
   const saved = () => store.get("nattraek.perf", null);
-  const NAMES = { native: "Native motor (ONNX Runtime)", webgpu: "Grafikkort (WebGPU)", webgl: "Grafikkort (WebGL)", pool: "CPU-tråde (WebAssembly)", wasm: "Processor, én tråd (WebAssembly)" };
+  const NAMES = { native: "Native motor (ONNX Runtime)", "onnx-webgpu": "Grafikkort (ONNX Runtime, WebGPU)", "onnx-wasm": "Processor (ONNX Runtime, WebAssembly)", webgpu: "Grafikkort (WebGPU)", webgl: "Grafikkort (WebGL)", pool: "CPU-tråde (WebAssembly)", wasm: "Processor, én tråd (WebAssembly)" };
   const showSaved = () => {
     const p = saved();
     const how = p && (p.backend === "pool" ? (p.workers ? `, ${p.workers} tråde` : "") : p.batch ? `, ${p.batch} ad gangen` : "");
@@ -176,9 +176,9 @@ $("[data-bench]").addEventListener("click", async (ev) => {
         : `Den native motor er ikke tilgængelig: ${st.message}. Browserens vej bruges i stedet.`;
     };
     refresh().catch((e) => { box.hidden = false; msg.textContent = "Native motor: " + (e.message || e); });
-    const ob = $("[data-onboarding-wrap]");
+    const ob = $("[data-onboarding]");
     ob.hidden = false;
-    $("[data-onboarding]", ob).addEventListener("click", async () => {
+    ob.addEventListener("click", async () => {
       const { showOnboarding } = await import("./onboarding.js");
       await showOnboarding();
       document.dispatchEvent(new Event("nattraek:onboarding-closed"));
@@ -282,15 +282,19 @@ $("[data-bench]").addEventListener("click", async (ev) => {
   let st;
   const show = (s, note) => {
     st = s;
-    const ready = s.installed && s.loaded;
+    const ready = s.installed && s.loaded && !s.restart;
     chip.className = "chip " + (ready ? "ok" : s.installed ? "warn" : "");
     chip.lastElementChild.textContent = ready ? "i brug" : s.installed ? "installeret" : "ikke installeret";
     const dev = esc(s.device || "NVIDIA-grafikkort");
     text.innerHTML = note || (!s.driver_ok
       ? esc(s.message)
       : ready ? `<b>${dev}</b> kan bruges. GPU-pakken (${esc(s.version)}) fylder ${fmtBytes(s.disk_bytes)}.`
-      : s.installed ? `GPU-pakken er installeret, men ikke indlæst. Genstart programmet.`
-      : `Fundet: <b>${dev}</b> (driver til CUDA ${esc(s.driver_cuda)}). Hentningen er ca. ${fmtBytes(s.download_bytes)}.`);
+      : s.installed ? `GPU-pakken er installeret. <b>Genstart Nattræk</b>, så bruges ${dev} fra næste start.`
+      : `Fundet: <b>${dev}</b> (driver til CUDA ${esc(s.driver_cuda)}). Hentningen er ca. ${fmtBytes(s.download_bytes)}: NVIDIA's CUDA- og cuDNN-biblioteker og ONNX Runtime til CUDA. Indtil da analyserer programmet på processoren.`);
+    const reused = q("[data-gpu-pack-reused]");
+    reused.hidden = !(s.reused && s.reused.length);
+    reused.textContent = reused.hidden ? "" : (s.installed ? "Bruger disse dele, der allerede lå på computeren: " : "Findes allerede på computeren og bruges derfra (hentes ikke): ") + s.reused.join(" · ");
+    q("[data-gpu-pack-own]").hidden = !(s.installed && s.reused && s.reused.length);
     bInstall.hidden = s.installed || !s.driver_ok;
     q("[data-gpu-pack-licence]").hidden = bInstall.hidden;
     bRemove.hidden = !s.installed;
@@ -304,8 +308,12 @@ $("[data-bench]").addEventListener("click", async (ev) => {
     show(s);
   } catch { return; }
   document.addEventListener("nattraek:onboarding-closed", async () => show(await gpuPackStatus()));
-  bInstall.addEventListener("click", async () => {
-    bInstall.hidden = true; bRemove.hidden = true; bCancel.hidden = false; bar.hidden = false;
+  const bOwn = q("[data-gpu-pack-own]");
+  bInstall.addEventListener("click", () => run(false));
+  // the reused CUDA/cuDNN do not work with this card: fetch NVIDIA's own copies instead
+  bOwn.addEventListener("click", () => run(true));
+  async function run(own) {
+    bInstall.hidden = true; bOwn.hidden = true; bRemove.hidden = true; bCancel.hidden = false; bar.hidden = false;
     q("[data-gpu-pack-licence]").hidden = true;
     const fill = bar.firstElementChild;
     try {
@@ -316,8 +324,9 @@ $("[data-bench]").addEventListener("click", async (ev) => {
         text.textContent = p.phase === "download"
           ? `Henter ${p.archive} (${p.index + 1} af ${p.count}): ${fmtBytes(p.done)} af ${fmtBytes(p.total)}`
           : p.phase === "extract" ? `Pakker ${p.archive} ud …` : "Færdig";
-      });
+      }, own);
       show(s);
+      if (s.restart) return;   // ONNX Runtime for CUDA is used from the next start
       const es = await T.engineStatus().catch(() => null);
       if (es && es.available) {
         const gpu = /CUDA|Tensorrt/i.test(es.provider);
@@ -328,7 +337,7 @@ $("[data-bench]").addEventListener("click", async (ev) => {
     } catch (e) {
       show(st, e.code === "cancelled" ? "Hentningen blev annulleret. Allerede hentede dele genbruges næste gang." : "Hentningen mislykkedes: " + esc(e.message || String(e)));
     }
-  });
+  }
   bCancel.addEventListener("click", () => { gpuPackCancel().catch(() => {}); text.textContent = "Annullerer …"; });
   bRemove.addEventListener("click", async () => {
     try { await gpuPackRemove(); show(await gpuPackStatus(), "GPU-pakken er fjernet. Grafikkortet bruges ikke længere fra næste start."); }

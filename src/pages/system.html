@@ -7,7 +7,7 @@
 </head>
 <body>
 {{topbar}}
-<main class="page" id="main">
+<main class="page sys" id="main">
   <div class="page-h">
     <div>
       <h1>System og ydelse</h1>
@@ -16,124 +16,146 @@
     <button class="btn btn-primary" type="button" data-bench>Kør ydelsestest</button>
   </div>
 
-  <div class="card big-status" data-status>
-    <div class="ring" data-status-ring>…</div>
-    <div><b data-status-title>Undersøger din computer …</b><span class="muted" data-status-text></span></div>
-  </div>
+  <div class="stack">
+    <div class="card big-status" data-status>
+      <div class="ring" data-status-ring>…</div>
+      <div><b data-status-title>Undersøger din computer …</b><span class="muted" data-status-text></span></div>
+    </div>
 
-  <div class="grid-2" style="margin-top:16px">
-    <section class="card">
-      <div class="card-h"><h2>Grafikkort</h2><span class="chip" data-gpu-chip><span class="dot"></span><span>…</span></span></div>
-      <div class="card-b"><dl class="kv" data-gpu-kv><dt>Status</dt><dd>undersøger …</dd></dl></div>
-    </section>
-    <section class="card">
-      <div class="card-h"><h2>Processor, hukommelse og lager</h2></div>
-      <div class="card-b">
-        <dl class="kv" data-sys-kv><dt>Status</dt><dd>undersøger …</dd></dl>
-        <div style="margin-top:14px"><button class="btn btn-sm" type="button" data-persist>Bed om fast lagerplads</button> <span class="small muted" data-persist-msg></span></div>
-      </div>
-    </section>
-  </div>
+    <div class="grid-2">
+      <section class="card" aria-labelledby="gpu-h">
+        <div class="card-h"><h2 id="gpu-h">Grafikkort</h2><span class="chip" data-gpu-chip><span class="dot"></span><span>…</span></span></div>
+        <div class="card-b"><dl class="kv" data-gpu-kv><dt>Status</dt><dd>undersøger …</dd></dl></div>
+      </section>
+      <section class="card" aria-labelledby="cpu-h">
+        <div class="card-h"><h2 id="cpu-h">Processor, hukommelse og lager</h2></div>
+        <div class="card-b">
+          <dl class="kv" data-sys-kv><dt>Status</dt><dd>undersøger …</dd></dl>
+          <div class="btn-line"><button class="btn btn-sm" type="button" data-persist>Bed om fast lagerplads</button> <span class="small muted" data-persist-msg></span></div>
+        </div>
+      </section>
+    </div>
 
-  <div class="grid-2" style="margin-top:16px">
-    <section class="card">
-      <div class="card-h"><h2>Lydmotor (Rust/WebAssembly) – selvtest</h2><span class="chip" data-test-chip><span class="dot"></span><span>kører …</span></span></div>
-      <div class="card-b tbl-wrap"><table class="tbl" data-tests><caption class="sr-only">Selvtest af lydmotoren</caption><thead class="sr-only"><tr><th scope="col">Status</th><th scope="col">Test</th><th scope="col">Resultat</th></tr></thead><tbody></tbody></table></div>
-    </section>
-    <section class="card" aria-labelledby="upd-h" data-update hidden>
-      <div class="card-h"><h2 id="upd-h">Opdateringer</h2></div>
-      <div class="card-b">
-        <p data-update-text aria-live="polite">Søger ikke automatisk – tryk på knappen for at se, om der er en ny version.</p>
-        <p><button class="btn" type="button" data-update-check>Søg efter opdatering</button>
-           <button class="btn btn-primary" type="button" data-update-install hidden>Hent og installér</button></p>
-      </div>
-    </section>
-    <section class="card" aria-labelledby="gpu-pack-h" data-gpu-pack hidden>
-      <div class="card-h"><h2 id="gpu-pack-h">NVIDIA-grafikkort</h2><span class="chip" data-gpu-pack-chip><span class="dot"></span><span>ikke installeret</span></span></div>
-      <p class="muted">For at analysere på et NVIDIA-grafikkort skal programmet bruge NVIDIA's CUDA- og cuDNN-biblioteker. De følger ikke med installeren, fordi de fylder ca. 2 GB. Programmet kan hente dem direkte fra NVIDIA og kontrollerer hver fil. Uden dem bruges processoren, og alt virker stadig.</p>
-      <p data-gpu-pack-text aria-live="polite"></p>
-      <div class="progress" data-gpu-pack-bar hidden role="progressbar" aria-label="Hentning af GPU-pakken" aria-valuemin="0" aria-valuemax="100"><i></i></div>
-      <p class="small muted" data-gpu-pack-licence hidden>Ved at hente accepterer du NVIDIA's licensvilkår for <a href="https://docs.nvidia.com/cuda/eula/" data-ext>CUDA Toolkit</a> og <a href="https://docs.nvidia.com/deeplearning/cudnn/latest/reference/eula.html" data-ext>cuDNN</a>. Filerne gemmes i programmets egen mappe og kan fjernes igen her.</p>
-      <p><button class="btn btn-primary" type="button" data-gpu-pack-install hidden>Hent GPU-understøttelse</button>
-         <button class="btn" type="button" data-gpu-pack-cancel hidden>Annullér</button>
-         <button class="btn" type="button" data-gpu-pack-remove hidden>Fjern</button></p>
-    </section>
-    <section class="card" aria-labelledby="share-h" data-share hidden>
-      <div class="card-h"><h2 id="share-h">Del på netværket</h2><span class="chip" data-share-chip><span class="dot"></span><span>slået fra</span></span></div>
-      <p class="muted">Lader andre enheder på dit netværk (fx en telefon) bruge denne computers motor og grafikkort via en browser. Deling er slået fra, indtil du tænder den, og kræver et token. Uden HTTPS sendes tokenet i klartekst, så brug kun deling på et netværk, du stoler på.</p>
-      <p><label>Port <input type="number" class="input" min="1024" max="65535" value="8765" data-share-port style="width:6em"></label>
-         <button class="btn btn-primary" type="button" data-share-toggle>Slå deling til</button>
-         <button class="btn" type="button" data-share-reset hidden>Nyt token</button></p>
-      <div data-share-info hidden>
-        <p>Åbn <b data-share-url></b> i browseren på den anden enhed, eller scan koden:</p>
-        <div data-share-qr style="max-width:220px;background:#fff;padding:4px;border-radius:6px"></div>
-        <p class="notice" data-share-token-box hidden>Token til brugeren «admin» (vises kun nu – gem det): <code data-share-token></code></p>
-        <p class="small muted" data-share-users></p>
-      </div>
-    </section>
     <section class="card" aria-labelledby="opt-h">
       <div class="card-h"><h2 id="opt-h">Automatisk optimering af modellerne</h2><span class="small muted" data-opt-note></span></div>
-      <p class="muted">Måler, hvor hurtigt din computer analyserer, og gemmer den hurtigste måde. I browseren bruges grafikkortet via WebGPU eller WebGL – begge måles, og hver størrelse kontrolleres for forkerte tal; processoren (WebAssembly) bruges kun, hvis grafikkortet ikke kan. I skrivebordsprogrammet køres modellen af den native motor (ONNX Runtime på grafikkortet, hvis computeren har et understøttet, ellers på processoren), og browserens veje måles til sammenligning. Tager et til tre minutter.</p>
-      <p class="small muted" data-be-info></p>
-      <p class="small" data-native hidden data-native-msg-wrap><span data-native-msg></span></p>
-      <p class="small" data-onboarding-wrap hidden><button class="btn btn-sm" type="button" data-onboarding>Vis startguiden igen</button></p>
-      <form class="small" data-native-settings hidden>
-        <label>Beregn på <select data-set-key="provider"><option value="auto">Automatisk (GPU hvis muligt)</option><option value="gpu">Kun GPU</option><option value="cpu">Kun CPU</option></select></label>
-        <label>GPU-batch <input type="number" data-set-key="gpu_batch" min="32" max="512" step="32" style="width:5em"></label>
-        <label>CPU-batch <input type="number" data-set-key="cpu_batch" min="1" max="128" style="width:5em"></label>
-        <label>CPU-sessioner (0 = automatisk) <input type="number" data-set-key="cpu_sessions" min="0" max="64" style="width:5em"></label>
-        <label title="Kan være hurtigere på nyere NVIDIA-kort med tensorkerner. Chirpity kører altid FP32 på GPU, fordi FP16 giver forkerte resultater."><input type="checkbox" data-fp16> FP16-modeller på GPU (kun BirdNET)</label>
-      </form>
-      <p><button class="btn btn-primary" type="button" data-opt-run>Optimér til denne computer</button> <button class="btn" type="button" data-opt-reset>Nulstil</button></p>
-      <details class="adv" data-adv>
-        <summary class="btn btn-sm">Avanceret</summary>
-        <form class="adv-form small" data-adv-form>
-          <p class="muted">Vælg selv præcis, hvordan modellerne køres i denne browser. Valget gælder, indtil du trykker «Nulstil» eller «Optimér» igen. På grafikkortet kontrolleres hver størrelse stadig, før den bruges – giver den forkerte tal, bruges en mindre.</p>
-          <label>Motor
-            <select class="select" data-adv-backend>
-              <option value="">Automatisk (det målte, ellers WebGL)</option>
-              <option value="webgpu">Grafikkort – WebGPU</option>
-              <option value="webgl">Grafikkort – WebGL</option>
-              <option value="pool">Processor – WebAssembly, flere tråde</option>
-              <option value="wasm">Processor – WebAssembly, én tråd</option>
-              <option value="native" data-adv-native hidden>Native motor (ONNX Runtime)</option>
-            </select></label>
-          <label>Vinduer ad gangen
-            <select class="select" data-adv-batch>
-              <option value="0">Automatisk</option><option>1</option><option>2</option><option>4</option><option>8</option><option>16</option><option>32</option><option>64</option>
-            </select></label>
-          <label>CPU-tråde <select class="select" data-adv-workers><option value="0">Automatisk</option></select></label>
-          <label class="check"><input type="checkbox" data-adv-fft> GPU-FFT i BirdNET's spektrogram (eksperimentel – kontrolleres mod foldningen)</label>
-          <p><button class="btn btn-sm btn-primary" type="submit">Brug denne opsætning</button> <span class="muted" data-adv-msg aria-live="polite"></span></p>
+      <div class="card-b">
+        <p class="muted">Måler, hvor hurtigt din computer analyserer, og gemmer den hurtigste måde. I browseren bruges grafikkortet via WebGPU eller WebGL. Begge måles, og hver størrelse kontrolleres for forkerte tal. Processoren (WebAssembly) bruges kun, hvis grafikkortet ikke kan. I skrivebordsprogrammet kører den native motor modellen: ONNX Runtime på grafikkortet, hvis computeren har et understøttet, ellers på processoren. Browserens veje måles til sammenligning. Det tager et til tre minutter.</p>
+        <p class="small muted" data-be-info></p>
+        <p class="small" data-native hidden><span data-native-msg></span></p>
+        <form class="form-row small" data-native-settings hidden>
+          <label>Beregn på <select class="select" data-set-key="provider"><option value="auto">Automatisk (GPU hvis muligt)</option><option value="gpu">Kun GPU</option><option value="cpu">Kun CPU</option></select></label>
+          <label>GPU-batch <input class="input" type="number" data-set-key="gpu_batch" min="32" max="512" step="32"></label>
+          <label>CPU-batch <input class="input" type="number" data-set-key="cpu_batch" min="1" max="128"></label>
+          <label>CPU-sessioner (0 = automatisk) <input class="input" type="number" data-set-key="cpu_sessions" min="0" max="64"></label>
+          <label class="check" title="Kan være hurtigere på nyere NVIDIA-kort med tensorkerner. Chirpity kører altid FP32 på GPU, fordi FP16 giver forkerte resultater."><input type="checkbox" data-fp16> FP16-modeller på GPU (kun BirdNET)</label>
         </form>
-      </details>
-      <p><button class="btn" type="button" data-fft-run>Mål om GPU-FFT gør en forskel</button> <span class="muted small">Tidtagning af spektrogrammet og hele modellen med og uden GPU-FFT.</span></p>
-      <div data-opt-out aria-live="polite"></div>
-      <div data-fft-out aria-live="polite"></div>
+        <div class="btn-line">
+          <button class="btn btn-primary" type="button" data-opt-run>Optimér til denne computer</button>
+          <button class="btn" type="button" data-opt-reset>Nulstil</button>
+          <button class="btn" type="button" data-onboarding-wrap hidden data-onboarding>Vis startguiden igen</button>
+        </div>
+        <details class="adv" data-adv>
+          <summary class="btn btn-sm">Avanceret</summary>
+          <form class="adv-form small" data-adv-form>
+            <p class="muted">Vælg selv præcis, hvordan modellerne køres i denne browser. Valget gælder, indtil du trykker «Nulstil» eller «Optimér» igen. På grafikkortet kontrolleres hver størrelse stadig, før den bruges. Giver den forkerte tal, bruges en mindre.</p>
+            <label>Motor
+              <select class="select" data-adv-backend>
+                <option value="">Automatisk (det målte, ellers WebGL)</option>
+                <option value="webgpu">Grafikkort – WebGPU</option>
+                <option value="webgl">Grafikkort – WebGL</option>
+                <option value="pool">Processor – WebAssembly, flere tråde</option>
+                <option value="wasm">Processor – WebAssembly, én tråd</option>
+                <option value="native" data-adv-native hidden>Native motor (ONNX Runtime)</option>
+              </select></label>
+            <label>Vinduer ad gangen
+              <select class="select" data-adv-batch>
+                <option value="0">Automatisk</option><option>1</option><option>2</option><option>4</option><option>8</option><option>16</option><option>32</option><option>64</option>
+              </select></label>
+            <label>CPU-tråde <select class="select" data-adv-workers><option value="0">Automatisk</option></select></label>
+            <label class="check"><input type="checkbox" data-adv-fft> GPU-FFT i BirdNET's spektrogram (eksperimentel – kontrolleres mod foldningen)</label>
+            <div class="btn-line"><button class="btn btn-sm btn-primary" type="submit">Brug denne opsætning</button> <span class="muted" data-adv-msg aria-live="polite"></span></div>
+          </form>
+        </details>
+        <div class="btn-line"><button class="btn btn-sm" type="button" data-fft-run>Mål om GPU-FFT gør en forskel</button> <span class="muted small">Tidtagning af spektrogrammet og hele modellen med og uden GPU-FFT.</span></div>
+        <div data-opt-out aria-live="polite"></div>
+        <div data-fft-out aria-live="polite"></div>
+      </div>
     </section>
-    <section class="card">
-      <div class="card-h"><h2>Ydelse</h2><span class="small muted" data-bench-note>Tryk “Kør ydelsestest”</span></div>
-      <div class="card-b bench" data-bench-rows>
-        <div class="bench-row"><span>Spektrogram, 1 kerne</span><span class="bar"><i data-b="one"></i></span><span class="val" data-v="one">–</span></div>
-        <div class="bench-row"><span>Spektrogram, alle kerner</span><span class="bar"><i data-b="all"></i></span><span class="val" data-v="all">–</span></div>
-        <div class="bench-row"><span>Grafikkort (matrixregning)</span><span class="bar"><i data-b="gpu"></i></span><span class="val" data-v="gpu">–</span></div>
-        <p class="small muted" style="margin:6px 0 0">Tallene er “gange realtid”: 600× betyder at 10 minutters lyd beregnes på 1 sekund.</p>
+
+    <div class="grid-2 sys-cards">
+      <section class="card" aria-labelledby="share-h" data-share hidden>
+        <div class="card-h"><h2 id="share-h">Del på netværket</h2><span class="chip" data-share-chip><span class="dot"></span><span>slået fra</span></span></div>
+        <div class="card-b">
+          <p class="muted">Lader andre enheder på dit netværk (fx en telefon) bruge denne computers motor og grafikkort via en browser. Deling er slået fra, indtil du tænder den, og kræver et token. Uden HTTPS sendes tokenet i klartekst, så brug kun deling på et netværk, du stoler på.</p>
+          <div class="form-row">
+            <label>Port <input type="number" class="input" min="1024" max="65535" value="8765" data-share-port></label>
+            <button class="btn btn-primary" type="button" data-share-toggle>Slå deling til</button>
+            <button class="btn" type="button" data-share-reset hidden>Nyt token</button>
+          </div>
+          <div data-share-info hidden>
+            <p>Åbn <b data-share-url></b> i browseren på den anden enhed, eller scan koden:</p>
+            <div class="qr" data-share-qr></div>
+            <p class="notice" data-share-token-box hidden>Token til brugeren «admin» (vises kun nu – gem det): <code data-share-token></code></p>
+            <p class="small muted" data-share-users></p>
+          </div>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="gpu-pack-h" data-gpu-pack hidden>
+        <div class="card-h"><h2 id="gpu-pack-h">NVIDIA-grafikkort</h2><span class="chip" data-gpu-pack-chip><span class="dot"></span><span>ikke installeret</span></span></div>
+        <div class="card-b">
+          <p class="muted">For at analysere på et NVIDIA-grafikkort skal programmet bruge NVIDIA's CUDA- og cuDNN-biblioteker og ONNX Runtime til CUDA. De følger ikke med installeren, fordi de fylder op til 2,5 GB. Har computeren dem allerede (fx fra CUDA toolkit, DaVinci Resolve eller Ollama), bruges de derfra. Resten henter programmet direkte fra NVIDIA og Microsoft og kontrollerer hver fil. Uden dem bruges processoren, og alt virker stadig.</p>
+          <p data-gpu-pack-text aria-live="polite"></p>
+          <p class="small muted" data-gpu-pack-reused hidden></p>
+          <div class="progress" data-gpu-pack-bar hidden role="progressbar" aria-label="Hentning af GPU-pakken" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+          <p class="small muted" data-gpu-pack-licence hidden>Ved at hente accepterer du NVIDIA's licensvilkår for <a href="https://docs.nvidia.com/cuda/eula/" data-ext>CUDA Toolkit</a> og <a href="https://docs.nvidia.com/deeplearning/cudnn/latest/reference/eula.html" data-ext>cuDNN</a>. Filerne gemmes i programmets egen mappe og kan fjernes igen her.</p>
+          <div class="btn-line">
+            <button class="btn btn-primary" type="button" data-gpu-pack-install hidden>Hent GPU-understøttelse</button>
+            <button class="btn" type="button" data-gpu-pack-cancel hidden>Annullér</button>
+            <button class="btn" type="button" data-gpu-pack-own hidden>Hent NVIDIA's egne biblioteker</button>
+            <button class="btn" type="button" data-gpu-pack-remove hidden>Fjern</button>
+          </div>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="upd-h" data-update hidden>
+        <div class="card-h"><h2 id="upd-h">Opdateringer</h2></div>
+        <div class="card-b">
+          <p data-update-text aria-live="polite">Søger ikke automatisk – tryk på knappen for at se, om der er en ny version.</p>
+          <div class="btn-line">
+            <button class="btn" type="button" data-update-check>Søg efter opdatering</button>
+            <button class="btn btn-primary" type="button" data-update-install hidden>Hent og installér</button>
+          </div>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="test-h">
+        <div class="card-h"><h2 id="test-h">Lydmotor (Rust/WebAssembly) – selvtest</h2><span class="chip" data-test-chip><span class="dot"></span><span>kører …</span></span></div>
+        <div class="card-b"><div class="tbl-wrap"><table class="tbl" data-tests><caption class="sr-only">Selvtest af lydmotoren</caption><thead class="sr-only"><tr><th scope="col">Status</th><th scope="col">Test</th><th scope="col">Resultat</th></tr></thead><tbody></tbody></table></div></div>
+      </section>
+      <section class="card" aria-labelledby="bench-h">
+        <div class="card-h"><h2 id="bench-h">Ydelse</h2><span class="small muted" data-bench-note>Tryk “Kør ydelsestest”</span></div>
+        <div class="card-b">
+          <div class="bench" data-bench-rows>
+            <div class="bench-row"><span>Spektrogram, 1 kerne</span><span class="bar"><i data-b="one"></i></span><span class="val" data-v="one">–</span></div>
+            <div class="bench-row"><span>Spektrogram, alle kerner</span><span class="bar"><i data-b="all"></i></span><span class="val" data-v="all">–</span></div>
+            <div class="bench-row"><span>Grafikkort (matrixregning)</span><span class="bar"><i data-b="gpu"></i></span><span class="val" data-v="gpu">–</span></div>
+          </div>
+          <p class="small muted">Tallene er “gange realtid”: 600× betyder, at 10 minutters lyd beregnes på 1 sekund.</p>
+        </div>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="tips-h">
+      <div class="card-h"><h2 id="tips-h">Få mest muligt ud af din computer</h2></div>
+      <div class="card-b">
+        <ol class="steps">
+          <li>Brug en nyere Chrome, Edge eller Firefox – så er WebGPU (direkte adgang til grafikkortet) slået til.</li>
+          <li>Bærbar med to grafikkort (fx Intel + NVIDIA/AMD): Vælg <b>Høj ydelse</b> for browseren i Windows › Indstillinger › Skærm › Grafik, eller i NVIDIA-kontrolpanelet. Så bruger Nattræk det kraftige kort.</li>
+          <li>Sæt computeren til strøm og vælg strømtilstand “Bedste ydeevne”, når du analyserer hele nætter.</li>
+          <li>Brug WAV-filer til lange optagelser – de læses bid for bid direkte fra disken, så hukommelsen ikke fyldes.</li>
+          <li>Tryk “Bed om fast lagerplads”, så browseren ikke rydder dine modeller og optællinger.</li>
+        </ol>
       </div>
     </section>
   </div>
-
-  <section class="card" style="margin-top:16px">
-    <div class="card-h"><h2>Få mest muligt ud af din computer</h2></div>
-    <div class="card-b">
-      <ol class="steps">
-        <li>Brug en nyere Chrome, Edge eller Firefox – så er WebGPU (direkte adgang til grafikkortet) slået til.</li>
-        <li>Bærbar med to grafikkort (fx Intel + NVIDIA/AMD): Vælg <b>Høj ydelse</b> for browseren i Windows › Indstillinger › Skærm › Grafik, eller i NVIDIA-kontrolpanelet. Så bruger Nattræk det kraftige kort.</li>
-        <li>Sæt computeren til strøm og vælg strømtilstand “Bedste ydeevne”, når du analyserer hele nætter.</li>
-        <li>Brug WAV-filer til lange optagelser – de læses bid for bid direkte fra disken, så hukommelsen ikke fyldes.</li>
-        <li>Tryk “Bed om fast lagerplads”, så browseren ikke rydder dine modeller og optællinger.</li>
-      </ol>
-    </div>
-  </section>
 </main>
 {{foot}}
 </body>

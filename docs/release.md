@@ -4,17 +4,30 @@ Alt bygges i GitHub Actions. Et tag `v*` kører `release.yml`, som bygger instal
 
 ## Platforme
 
-Én installer pr. platform. Linux og Windows får GPU-udgaven af ONNX Runtime, som også indeholder CPU-motoren: samme program bruger grafikkortet, når NVIDIA-bibliotekerne findes, og ellers CPU'en (ADR-015).
+Én lille installer pr. platform (ADR-025). Den indeholder programmet, CPU-udgaven af ONNX Runtime, `models/manifest.json` og web-delen uden modeller. Modellerne hentes ved første brug fra model-udgivelsen `models-<manifest-hash>`, og på en computer med NVIDIA-kort hentes ONNX Runtime til CUDA sammen med GPU-pakken.
 
-| Platform | ONNX Runtime | Udførelse | Filer |
+| Platform | ONNX Runtime i installeren | Udførelse | Filer |
 | --- | --- | --- | --- |
-| Linux x64 | 1.31.1 CUDA 12 | TensorRT → CUDA → CPU | AppImage, `.deb`, `.rpm` |
-| Windows x64 | 1.31.1 CUDA 12 | TensorRT → CUDA → CPU | NSIS `.exe`, MSI |
+| Linux x64 | 1.31.1 CPU | CPU, eller TensorRT → CUDA → CPU med GPU-pakken | AppImage, `.deb`, `.rpm` |
+| Windows x64 | 1.31.1 CPU | CPU, eller TensorRT → CUDA → CPU med GPU-pakken | NSIS `.exe`, MSI |
 | macOS arm64 | 1.31.1 | CoreML → CPU | `.dmg`, `.app.tar.gz` |
+
+Hvilken pakke passer til hvilken distribution:
+
+| Distribution | Fil |
+| --- | --- |
+| Ubuntu, Debian, Linux Mint, Pop!_OS, elementary | `.deb` (`sudo apt install ./Nattraek_*.deb`) |
+| Fedora, RHEL, Rocky/AlmaLinux, openSUSE | `.rpm` (`sudo dnf install ./Nattraek-*.rpm`) |
+| Arch, Manjaro og andre | AppImage (gøres kørbar og startes direkte) |
+| Windows 10/11 | `.exe` (anbefalet; henter selv WebView2, hvis det mangler) eller `.msi` |
+
+`.deb` og `.rpm` bruger systemets WebKitGTK og er derfor små. AppImage medbringer WebKitGTK og er større. Release-workflowet fejler, hvis en installer bliver større end 200 MB.
+
+**Model-udgivelsen skal blive liggende.** Installerne henter modellerne fra udgivelsen, der svarer til deres `manifest.json`. Slettes den, kan de installerede programmer ikke hente modeller.
 
 Docker-billedet (web-udgaven med konti og synkroniserede data, amd64 og arm64; ADR-019) bygges af `docker.yml` ved samme tag.
 
-**NVIDIA-bibliotekerne følger ikke med i installeren, men hentes i programmet** (ADR-016). Når programmet finder en NVIDIA-driver, tilbyder System-siden at hente CUDA 12 (cudart, cuBLAS, cuRAND) og cuDNN 9 fra NVIDIA's redistribuerbare arkiver, ca. 2 GB, kontrolleret mod SHA-256 fastlagt i `crates/core/src/gpu_pack.rs`. Brugeren accepterer NVIDIA's licenser ved hentningen. Uden pakken kører motoren på CPU. TensorRT er ikke med i pakken; har maskinen selv TensorRT, bruges den.
+**NVIDIA-bibliotekerne følger ikke med i installeren, men hentes i programmet** (ADR-016). Når programmet finder en NVIDIA-driver, tilbyder System-siden at hente CUDA 12 (cudart, cuBLAS, cuRAND) og cuDNN 9 fra NVIDIA's redistribuerbare arkiver og ONNX Runtime til CUDA fra Microsofts udgivelse, i alt op til ca. 2,5 GB, kontrolleret mod SHA-256 fastlagt i `crates/core/src/gpu_pack.rs`. Dele, der allerede ligger på computeren, bruges derfra (ADR-026). Programmet skal genstartes én gang bagefter. Windows-installerne har Visual C++-runtimen med ved siden af programmet. Brugeren accepterer NVIDIA's licenser ved hentningen. Uden pakken kører motoren på CPU. TensorRT er ikke med i pakken; har maskinen selv TensorRT, bruges den.
 
 ## Før første udgivelse (engangsopsætning, kun ejeren kan gøre det)
 

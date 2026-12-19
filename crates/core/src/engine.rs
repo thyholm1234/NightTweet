@@ -104,12 +104,22 @@ impl Engine {
         }
     }
 
-    /// Downloadable models and whether they are installed.
+    /// Downloadable models and whether they are installed: the shipped manifest's models (fetched from the models
+    /// release, ADR-025), then the large models from their publishers (ADR-017).
     pub fn downloads(&self) -> Vec<crate::downloads::DownloadStatus> {
-        self.download_dir
-            .as_deref()
-            .map(crate::downloads::status)
-            .unwrap_or_default()
+        let Some(dl) = self.download_dir.as_deref() else {
+            return Vec::new();
+        };
+        let mut out = Manifest::load(&self.model_dir)
+            .map(|m| crate::release_models::status(&m, dl))
+            .unwrap_or_default();
+        out.extend(crate::downloads::status(dl));
+        out
+    }
+
+    /// Model and label file of an installed downloadable model (served to browsers, ADR-024).
+    pub fn download_paths(&self, id: &str) -> Option<(std::path::PathBuf, std::path::PathBuf)> {
+        crate::downloads::installed_paths(self.download_dir.as_deref()?, id)
     }
 
     /// Fetches a downloadable model (and the models that come with it) and makes it available.
@@ -123,7 +133,12 @@ impl Engine {
             .download_dir
             .as_deref()
             .ok_or_else(|| Error::ModelDownload("ingen mappe til hentede modeller".into()))?;
-        crate::downloads::install(dir, id, token, progress)?;
+        if crate::release_models::is_release_model(id) {
+            let m = Manifest::load(&self.model_dir)?;
+            crate::release_models::install(&m, dir, id, token, progress)?;
+        } else {
+            crate::downloads::install(dir, id, token, progress)?;
+        }
         self.reload();
         Ok(())
     }
@@ -133,7 +148,12 @@ impl Engine {
             .download_dir
             .as_deref()
             .ok_or_else(|| Error::ModelDownload("ingen mappe til hentede modeller".into()))?;
-        crate::downloads::remove(dir, id)?;
+        if crate::release_models::is_release_model(id) {
+            let m = Manifest::load(&self.model_dir)?;
+            crate::release_models::remove(&m, dir, id)?;
+        } else {
+            crate::downloads::remove(dir, id)?;
+        }
         self.reload();
         Ok(())
     }
@@ -170,6 +190,8 @@ impl Engine {
         r.manifest
             .models
             .iter()
+            // only what can run: shipped models that have not been fetched yet are in downloads()
+            .filter(|m| r.manifest.is_present(m))
             .map(|m| ModelInfo {
                 id: m.id.clone(),
                 name: m.name.clone(),
@@ -193,16 +215,20 @@ impl Engine {
         r.manifest
             .models
             .iter()
-            .find(|m| m.kind == "classifier")
+            .find(|m| m.kind == "classifier" && r.manifest.is_present(m))
             .map(|m| m.id.clone())
     }
 
     /// The provider analyses really run on: opens the default model (a small test session) if needed.
     pub fn active_provider(&self) -> Result<(String, Option<String>)> {
         let r = self.registry()?;
-        let id = self
-            .default_model()
-            .ok_or_else(|| Error::ModelMissing("klassifikator".into()))?;
+        let Some(id) = self.default_model() else {
+            // the runtime works; the models are fetched on first use (ADR-025)
+            return Ok((
+                CPU.to_string(),
+                Some("Ingen model er hentet endnu – den hentes ved første analyse".into()),
+            ));
+        };
         let o = r.open(&id, &self.settings(), false)?;
         // one tiny inference so a provider that only fails at run time is caught here and not in the first job
         let w = o.scheduler.window;
@@ -1040,6 +1066,12 @@ fn build_registry(
         }
     };
     if let Some(d) = download_dir {
+        // shipped models that were fetched on first use: their files are in the download folder (ADR-025)
+        for e in m.models.iter_mut() {
+            if e.dir.is_none() && !m.dir.join(&e.labels).exists() && d.join(&e.labels).exists() {
+                e.dir = Some(d.to_path_buf());
+            }
+        }
         for e in crate::downloads::installed_entries(d) {
             m.models.retain(|x| x.id != e.id);
             m.models.push(e);

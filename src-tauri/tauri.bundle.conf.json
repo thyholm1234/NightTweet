@@ -2,12 +2,13 @@
   "bundle": {
     "resources": {
       "../models/manifest.json": "models/manifest.json",
-      "../models/*.onnx": "models/",
-      "../models/*.labels.txt": "models/",
-      "../.ort/cpu/lib/*": "ort/",
-      "../dist/": "web/",
-      "../LICENSE": "LICENSE.txt",
-      "../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.txt"
+      "../.ort/cpu/lib/libonnxruntime.so.1.31.1": "ort/libonnxruntime.so.1",
+      "../dist/": "web/"
+    },
+    "windows": {
+      "nsis": {
+        "compression": "lzma"
+      }
     }
   }
 }
