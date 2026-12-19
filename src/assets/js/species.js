@@ -3,7 +3,7 @@
 import { DA_NAMES } from "./species-da.js";
 
 export const DK_SPECIES = [
-  ["Turdus iliacus", "Rødvingedrossel"], ["Turdus philomelos", "Sangdrossel"], ["Turdus merula", "Solsort"],
+  ["Turdus iliacus", "Vindrossel"], ["Turdus philomelos", "Sangdrossel"], ["Turdus merula", "Solsort"],
   ["Turdus viscivorus", "Misteldrossel"], ["Turdus pilaris", "Sjagger"], ["Turdus torquatus", "Ringdrossel"],
   ["Erithacus rubecula", "Rødhals"], ["Phoenicurus phoenicurus", "Rødstjert"], ["Rallus aquaticus", "Vandrikse"],
   ["Porzana porzana", "Plettet rørvagtel"], ["Crex crex", "Engsnarre"], ["Coturnix coturnix", "Vagtel"],
@@ -67,7 +67,7 @@ function kindOfNonBird(sci, name) {
 
 /**
  * Split a model label into parts. Understands
- *   "Turdus iliacus_Rødvingedrossel" (BirdNET), "Turdus iliacus" (Perch), "redwin" (codes),
+ *   "Turdus iliacus_Vindrossel" (BirdNET), "Turdus iliacus" (Perch), "redwin" (codes),
  *   CSV lines "redwin,Turdus iliacus,Redwing" and plain names.
  */
 export function parseLabel(raw) {

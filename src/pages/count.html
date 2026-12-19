@@ -7,49 +7,60 @@
 </head>
 <body>
 {{topbar}}
-<main class="page" id="main">
+<main class="page sys" id="main">
   <div class="page-h">
     <div>
       <h1>Optælling</h1>
-      <p>Samlede tal for dine gennemlyttede optagelser: hele natten, før og efter midnat og time for time (lokal tid, hele klokketimer) – klar til at taste ind på Trektellen.</p>
+      <p>Dine indtastninger samlet pr. nat og dato – uanset hvilke lydfiler de kom fra. Vælg én nat for timetal til Trektellen, eller flere nætter for at se arterne dato for dato.</p>
     </div>
     <a class="btn btn-primary" href="/app/">Til analysen</a>
   </div>
 
-  <section class="card">
-    <div class="card-h">
-      <h2>Optagelser</h2>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn btn-sm" type="button" data-sel="night">Vælg seneste nat</button>
-        <button class="btn btn-sm" type="button" data-sel="all">Vælg alle</button>
-        <button class="btn btn-sm" type="button" data-sel="none">Fravælg alle</button>
+  <div class="stack">
+    <section class="card" aria-labelledby="nights-h">
+      <div class="card-h">
+        <h2 id="nights-h">Nætter</h2>
+        <label class="small muted">Projekt <select class="select" data-project aria-label="Projekt"></select></label>
       </div>
-    </div>
-    <div class="tbl-wrap">
-      <table class="tbl" data-recs>
-        <thead><tr><th style="width:36px"></th><th>Optagelse</th><th>Start</th><th>Slut</th><th class="num">Indtastninger</th><th class="num">Kald</th><th class="num">Fugle</th><th></th></tr></thead>
-        <tbody></tbody>
-      </table>
-    </div>
-    <p class="card-b small muted" data-recs-note style="margin:0"></p>
-  </section>
+      <div class="card-b">
+        <div class="form-row">
+          <label>Fra <input class="input" type="date" data-from></label>
+          <label>Til <input class="input" type="date" data-to></label>
+          <div class="btn-line" role="group" aria-label="Vælg nætter">
+            <button class="btn btn-sm" type="button" data-sel="last">Seneste nat</button>
+            <button class="btn btn-sm" type="button" data-sel="all">Alle viste</button>
+            <button class="btn btn-sm" type="button" data-sel="none">Ingen</button>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table class="tbl" data-nights>
+            <caption class="sr-only">Nætter med indtastninger</caption>
+            <thead><tr><th style="width:36px"><span class="sr-only">Medtag</span></th><th>Nat</th><th>Tid</th><th class="num">Indtastninger</th><th class="num">Arter</th><th class="num">Antal</th><th class="num">Kald</th><th><span class="sr-only">Handlinger</span></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="small muted" data-nights-note></p>
+      </div>
+    </section>
 
-  <section class="card" style="margin-top:16px">
-    <div class="card-h"><h2>Tal for de valgte optagelser</h2><span class="small muted" data-range></span></div>
-    <div class="card-b" data-totals></div>
-  </section>
+    <section class="card" aria-labelledby="tot-h">
+      <div class="card-h"><h2 id="tot-h">Tal for de valgte nætter</h2><span class="small muted" data-range></span></div>
+      <div class="card-b" data-totals></div>
+    </section>
 
-  <section class="card" style="margin-top:16px">
-    <div class="card-h"><h2>Sådan tælles der</h2></div>
-    <div class="card-b">
-      <ol class="steps">
-        <li><b>Antal</b> er dit estimat af fugle. Har du kun talt kald, bruges antal kald i stedet (kan slås fra).</li>
-        <li>Tiden for hver indtastning er optagelsens starttid + positionen i lydfilen. Ret starttiden i analysen, hvis filens metadata er forkerte.</li>
-        <li>Timerne følger hele klokketimer (fx 23:00–00:00) som på Trektellen. “Før/efter midnat” deler ved den første midnat efter optagelsens start.</li>
-        <li>Flere optagelser fra samme nat (fx skumring til skumring delt i flere filer) lægges sammen time for time.</li>
-      </ol>
-    </div>
-  </section>
+    <section class="card" aria-labelledby="how-h">
+      <div class="card-h"><h2 id="how-h">Sådan tælles der</h2></div>
+      <div class="card-b">
+        <ol class="steps">
+          <li>En <b>nat</b> hedder efter den aften, den begynder: indtastninger før kl. 12 hører til natten før.</li>
+          <li><b>Antal</b> er dit estimat af fugle. Har du kun talt kald, bruges antal kald i stedet (kan slås fra). <b>Kald</b> er antal kald.</li>
+          <li>Tiden for hver indtastning er optagelsens starttid + positionen i lydfilen. Ret starttiden i analysen, hvis filens metadata er forkerte.</li>
+          <li>Timerne følger hele klokketimer (fx 23:00–00:00) som på Trektellen. Flere lydfiler fra samme nat lægges sammen.</li>
+          <li>Indtastningerne gemmes i projektet i denne browser, og på din konto, når du er logget ind på en Nattræk-server.</li>
+        </ol>
+      </div>
+    </section>
+  </div>
 </main>
 {{foot}}
 </body>

@@ -283,7 +283,11 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 .clock .wall { font: 700 26px/1 var(--mono); color: var(--accent); letter-spacing: .5px; }
 .clock .off { font: 12px var(--mono); color: var(--muted); }
 .entry-form { padding: 14px 16px; border-bottom: 1px solid var(--border-soft); }
-.counter { display: grid; grid-template-columns: 36px 1fr 36px; gap: 6px; }
+/* count boxes: the number on top, − and + side by side underneath (also in the narrow entry panel) */
+.counter, .field > .counter { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "in in" "minus plus"; gap: 6px; margin: 0; }
+.counter .input { grid-area: in; }
+.counter button[data-step$=":-1"] { grid-area: minus; }
+.counter button[data-step$=":1"] { grid-area: plus; }
 .counter .input { text-align: center; font: 600 16px var(--mono); padding: 0 4px; }
 .counter button { height: 36px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 18px; cursor: pointer; }
 .counter button:hover { background: var(--surface-3); }
@@ -649,3 +653,56 @@ details.adv[open] > summary::after { content: "▾"; }
 .adv-form .btn-line { margin-top: 4px; }
 .qr { max-width: 220px; background: #fff; padding: 4px; border-radius: 6px; margin: 0 0 12px; }
 @media (max-width: 860px) { .sys .grid-2 { grid-template-columns: 1fr; } }
+
+/* "Visning" popup above the spectrograms: the settings that were spread over the toolbar */
+details.view-pop { position: relative; }
+details.view-pop > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+details.view-pop > summary::-webkit-details-marker { display: none; }
+details.view-pop > summary svg { width: 14px; height: 14px; fill: currentColor; stroke: currentColor; stroke-width: .4; }
+details.view-pop[open] > summary { background: var(--surface-3); }
+.view-panel { position: absolute; z-index: 40; top: calc(100% + 6px); left: 0; width: min(560px, calc(100vw - 32px)); padding: 12px 14px; background: #161b2e; border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.5); display: grid; gap: 10px; }
+.view-panel .vp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; padding: 0 0 10px; border: 0; border-bottom: 1px solid var(--border-soft); min-width: 0; }
+.view-panel .vp-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.view-panel .vp-h { flex: 0 0 100%; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); padding: 0; float: none; }
+.view-panel fieldset.vp-row legend.vp-h { position: static; width: auto; height: auto; clip: auto; overflow: visible; margin-bottom: 2px; }
+.view-panel label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+.view-panel .select, .view-panel .input { height: 30px; width: auto; padding: 0 8px; font-size: 12px; }
+.view-panel .input[type="number"] { width: 84px; }
+.view-panel input[type="range"] { width: 110px; accent-color: var(--accent); }
+.view-panel .vp-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .view-panel { position: fixed; left: 16px; right: 16px; top: 112px; width: auto; max-height: calc(100vh - 140px); overflow: auto; } }
+
+/* the arrow on a detection box: send it to the entry panel */
+.mk-use { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; padding: 0; display: grid; place-items: center; border-radius: 4px; border: 1px solid rgba(56, 209, 193, .8); background: rgba(12, 60, 56, .92); color: #bff5ee; font: 600 12px/1 var(--font); cursor: pointer; pointer-events: auto; }
+.mk-use:hover, .mk-use:focus-visible { background: var(--teal); color: #08221f; outline: none; }
+
+/* analysis window: the slope line drawn from the start of the measuring frame to where it was let go */
+.an-slope { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.an-slope line { stroke: #f4b942; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+
+/* the panel under the spectrograms: a bar that folds open (one spectrogram row stays) and shut (all rows) */
+.bottom { height: auto; }
+.bottom.is-open { height: min(62%, 560px); }
+.bottom .drawer-panels { display: none; flex: 1; min-height: 0; }
+.bottom.is-open .drawer-panels { display: flex; flex-direction: column; }
+.bottom:not(.is-open) .tabs { border-bottom: 0; }
+.bottom:not(.is-open) .tabs button.tab[aria-selected="true"] { border-bottom-color: transparent; }
+.drawer-toggle { min-width: 74px; }
+/* "Fund fra model": species with counts on the left, the chosen species' detections on the right */
+.tabpanel.det-panel { display: grid; grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); overflow: hidden; }
+.tabpanel.det-panel[hidden] { display: none; }
+.det-side { overflow: auto; border-right: 1px solid var(--border-soft); padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.det-side[hidden] { display: none; }
+.det-sp { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 6px 10px; border: 0; border-radius: 6px; background: none; color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.det-sp:hover { background: var(--surface-2); }
+.det-sp.is-on { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--text); }
+.det-sp b { font: 600 12px var(--mono); color: var(--muted); }
+.det-sp.is-on b { color: var(--accent); }
+.det-main { overflow: auto; min-width: 0; }
+@media (max-width: 860px) { .bottom.is-open { height: auto; } .tabpanel.det-panel { grid-template-columns: 1fr; } .det-side { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--border-soft); max-height: 140px; } .det-sp { width: auto; } }
+
+/* sticky table headers in padded scroll panels (Genveje, Nattens total, Statistik, …): a sticky header stops at the
+   panel's padding, so rows showed through in the gap above it. It now sticks to the very top edge. */
+.tabpanel.pad .tbl th { top: -14px; }
+.tbl thead th { box-shadow: inset 0 -1px 0 var(--border-soft); }
+.hour-matrix thead th:first-child { z-index: 3; }

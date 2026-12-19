@@ -94,7 +94,8 @@ export function measureSignal(x, sr, f0, f1) {
   let peak = 0, sq = 0;
   for (let i = 0; i < x.length; i++) { const a = Math.abs(x[i]); if (a > peak) peak = a; sq += x[i] * x[i]; }
   const spec = averageSpectrum(x, sr);
-  const k0 = Math.max(1, Math.floor(f0 / spec.hz)), k1 = Math.min(spec.db.length - 2, Math.ceil(f1 / spec.hz));
+  // below 100 Hz is rumble and DC (wind, handling, the recorder): never a call, and it dominated a full-band marking
+  const k0 = Math.max(1, Math.ceil(100 / spec.hz), Math.floor(f0 / spec.hz)), k1 = Math.min(spec.db.length - 2, Math.ceil(f1 / spec.hz));
   let kp = k0;
   for (let k = k0; k <= k1; k++) if (spec.db[k] > spec.db[kp]) kp = k;
   let peakHz = kp * spec.hz;
@@ -307,6 +308,8 @@ export async function openAnalysis(ctx) {
     let html = `<span class="an-sel" style="left:${xOf(sel.t0) * 100}%;width:${(xOf(sel.t1) - xOf(sel.t0)) * 100}%;top:${yOf(Math.min(sel.f1, st.fHi)) * 100}%;height:${(yOf(Math.max(sel.f0, st.fLo)) - yOf(Math.min(sel.f1, st.fHi))) * 100}%"></span>`;
     const m = st.meas;
     if (m) html += `<span class="an-meas" style="left:${xOf(m.t0) * 100}%;width:${(xOf(m.t1) - xOf(m.t0)) * 100}%;top:${yOf(m.f1) * 100}%;height:${(yOf(m.f0) - yOf(m.f1)) * 100}%"></span>`;
+    // the line the slope is measured along: from the start of the drag to where it was let go
+    if (m && m.from && m.to) html += `<svg class="an-slope" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="${xOf(m.from.t) * 100}" y1="${yOf(m.from.f) * 100}" x2="${xOf(m.to.t) * 100}" y2="${yOf(m.to.f) * 100}"/></svg>`;
     if (st.cross) html += `<span class="an-cx" style="left:${st.cross.x * 100}%"></span><span class="an-cy" style="top:${st.cross.y * 100}%"></span>`;
     el.ov.innerHTML = html;
   }
@@ -342,7 +345,12 @@ export async function openAnalysis(ctx) {
     // start / end frequency = loudest row near the left / right edge of the frame
     const edgeF = (xa, xb) => { const acc = new Float64Array(y1 - y0 + 1); for (let x = xa; x <= xb; x++) for (let y = y0; y <= y1; y++) acc[y - y0] += st.img[y * st.w + x]; let bi = 0; acc.forEach((v, i) => { if (v > acc[bi]) bi = i; }); return fAt((y0 + bi + 0.5) / st.h); };
     const span = Math.max(1, Math.round((x1 - x0 + 1) * 0.15));
-    const fStart = edgeF(x0, Math.min(x1, x0 + span - 1)), fEnd = edgeF(Math.max(x0, x1 - span + 1), x1);
+    // the slope follows the drag: from where the frame was started to where it was let go (a falling call is
+    // drawn from top left to bottom right). Without a direction (the whole marking) the loudest rows at the edges.
+    const dir = m.from && m.to;
+    const fStart = dir ? m.from.f : edgeF(x0, Math.min(x1, x0 + span - 1));
+    const fEnd = dir ? m.to.f : edgeF(Math.max(x0, x1 - span + 1), x1);
+    const slopeDt = dir ? m.to.t - m.from.t : m.t1 - m.t0;
     const dur = m.t1 - m.t0, df = m.f1 - m.f0;
     el.measDl.innerHTML = [
       row("Varighed", `${nf(dur, 3)} s`),
@@ -351,8 +359,8 @@ export async function openAnalysis(ctx) {
       row("Kraftigste punkt", `${fmtHz(fAt((by + 0.5) / st.h))} ved ${nf(tAt((bx + 0.5) / st.w) - sel.t0, 3)} s`),
       row("Kraftigste niveau", fmtDb(toDb(best))),
       row("Gennemsnitsniveau", fmtDb(toDb(sum / n))),
-      row("Startfrekvens → slut", `${fmtHz(fStart)} → ${fmtHz(fEnd)}`),
-      row("Frekvensændring", dur > 0 ? `${nf((fEnd - fStart) / dur / 1000, 1)} kHz/s` : "–"),
+      row("Startfrekvens → slut", `${fmtHz(fStart)} → ${fmtHz(fEnd)}${dir ? "" : " (kraftigste ved kanterne)"}`),
+      row("Hældning", Math.abs(slopeDt) > 1e-4 ? `${nf((fEnd - fStart) / Math.abs(slopeDt) / 1000, 1)} kHz/s${fEnd < fStart ? " (faldende)" : fEnd > fStart ? " (stigende)" : ""}` : "–"),
     ].join("");
   }
 
@@ -372,7 +380,7 @@ export async function openAnalysis(ctx) {
     const p = pt(e);
     if (drag) {
       const a = drag.p, t0 = Math.min(tAt(a.x), tAt(p.x)), t1 = Math.max(tAt(a.x), tAt(p.x)), f0 = Math.min(fAt(a.y), fAt(p.y)), f1 = Math.max(fAt(a.y), fAt(p.y));
-      st.meas = { t0, t1, f0, f1 };
+      st.meas = { t0, t1, f0, f1, from: { t: tAt(a.x), f: fAt(a.y) }, to: { t: tAt(p.x), f: fAt(p.y) } };
       measureBox();
     }
     readout(p);
@@ -394,7 +402,7 @@ export async function openAnalysis(ctx) {
     else if (e.key === "Enter") {
       e.preventDefault();
       if (!st.corner) { st.corner = { ...c }; el.hover.textContent = "Første hjørne sat – flyt krydset og tryk Enter igen."; }
-      else { const a = st.corner; st.corner = null; st.meas = { t0: Math.min(tAt(a.x), tAt(c.x)), t1: Math.max(tAt(a.x), tAt(c.x)), f0: Math.min(fAt(a.y), fAt(c.y)), f1: Math.max(fAt(a.y), fAt(c.y)) }; measureBox(); drawOverlay(); }
+      else { const a = st.corner; st.corner = null; st.meas = { t0: Math.min(tAt(a.x), tAt(c.x)), t1: Math.max(tAt(a.x), tAt(c.x)), f0: Math.min(fAt(a.y), fAt(c.y)), f1: Math.max(fAt(a.y), fAt(c.y)), from: { t: tAt(a.x), f: fAt(a.y) }, to: { t: tAt(c.x), f: fAt(c.y) } }; measureBox(); drawOverlay(); }
       return;
     } else if (e.key === "Escape" && st.meas) { e.stopPropagation(); st.meas = null; st.corner = null; measureBox(); drawOverlay(); return; }
     else return;

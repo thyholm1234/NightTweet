@@ -9,7 +9,7 @@ export const FILTER_KEY = "nattraek.filters";
 export const DEFAULTS = {
   threshold: 0.5,
   sensitivity: 1,
-  perSpecies: "",              // lines "Rødvingedrossel = 0.3"
+  perSpecies: "",              // lines "Vindrossel = 0.3"
   onlyBirds: true,
   classes: ["bird"],             // bird | amphibian | insect | mammal | other
   topOnly: false,
@@ -108,7 +108,7 @@ export async function computeGeoSet(f, start, classifier) {
 
 // ---------------------------------------------------------------- filtering
 /**
- * Per-species rules, one per line: "Rødvingedrossel = 0.3", "Hjejle = 40 % ; 15/8-31/10", "Natravn ; 1/5-31/8"
+ * Per-species rules, one per line: "Vindrossel = 0.3", "Hjejle = 40 % ; 15/8-31/10", "Natravn ; 1/5-31/8"
  * (threshold optional, date range optional, day/month). Returns Map(key → { thr, range:[m1,d1,m2,d2] | null }).
  */
 export function speciesRules(text) {

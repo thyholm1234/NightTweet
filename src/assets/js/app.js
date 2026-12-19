@@ -29,7 +29,7 @@ initShell();
 maybeShowOnboarding();
 
 const VIEW_KEY = "nattraek.view";
-const view = Object.assign({ rows: 3, secs: 20, cmap: "nat", gain: 0, contrast: 1.3, denoise: 0.6, fmin: 0, fmax: 12000, bandAudio: false, fft: 1024 }, store.get(VIEW_KEY, {}));
+const view = Object.assign({ rows: 3, secs: 20, cmap: "nat", gain: 0, contrast: 1.3, denoise: 0.6, fmin: 0, fmax: 12000, bandAudio: false, fft: 1024, overlap: 0 }, store.get(VIEW_KEY, {}));
 const S = {
   src: null, key: null, start: null, auto: null, manualStart: false,
   page: 0, cursor: null, playing: false, playT: 0,
@@ -45,14 +45,22 @@ const el = {
   page: $("[data-page]"), pos: $("[data-pos]"), goto: $("[data-goto]"),
   fname: $("[data-fname]"), finfo: $("[data-finfo]"), start: $("[data-start]"), startSrc: $("[data-start-src]"), startReset: $("[data-start-reset]"),
   wall: $("[data-wall]"), off: $("[data-off]"), form: $("[data-entry-form]"), sp: $("[data-sp]"), calls: $("[data-calls]"), birds: $("[data-birds]"), note: $("[data-note]"),
-  entries: $("[data-entries]"), recent: $("[data-recent]"), engineChip: $("[data-engine-chip]"),
+  entries: $("[data-entries]"), recent: $("[data-recent]"),
   detTable: $("[data-det-table]"), detEmpty: $("[data-det-empty]"), detCount: $("[data-det-count]"), detHidden: $("[data-det-hidden]"),
   prog: $("[data-prog]"), progText: $("[data-prog-text]"), cancel: $("[data-cancel]"), play: $("[data-play]"),
 };
 
-const pageLen = () => view.rows * view.secs;
-const pageStart = () => S.page * pageLen();
-const pageCount = () => (S.src ? Math.max(1, Math.ceil(S.src.duration / pageLen())) : 1);
+// the panel under the spectrograms folds open and shut; while it is open only one spectrogram row is shown, so the
+// detections, totals and statistics underneath get the room
+const DRAWER_KEY = "nattraek.drawer";
+let drawerOpen = store.get(DRAWER_KEY, false);
+const shownRows = () => (drawerOpen ? 1 : view.rows);
+const pageLen = () => shownRows() * view.secs;
+// "Overlap" under Visning: the next page starts this share of a page before the end of the current one, so a call at
+// the edge is seen whole on both pages
+const pageStep = () => pageLen() * (1 - Math.max(0, Math.min(0.75, +view.overlap || 0)));
+const pageStart = () => S.page * pageStep();
+const pageCount = () => (S.src ? Math.max(1, Math.ceil(Math.max(0, S.src.duration - pageLen()) / pageStep() - 1e-9) + 1) : 1);
 const wallAt = (t) => new Date(S.start.getTime() + t * 1000);
 const nowT = () => (S.playing ? S.playT : S.cursor ?? pageStart());
 
@@ -85,11 +93,8 @@ async function boot() {
   }
   await openSource(new DemoSource(), true);
 }
-function setEngineChip(cls, html) {
-  el.engineChip.classList.remove("ok", "warn", "bad");
-  el.engineChip.classList.add(cls);
-  el.engineChip.lastElementChild.innerHTML = html;
-}
+// the engine badge was removed from the page; what runs is on the System page (kept as a no-op for its callers)
+function setEngineChip() {}
 
 // ---------------------------------------------------------------- recordings
 function recKey() { return "nattraek.rec." + S.key; }
@@ -179,9 +184,10 @@ function buildRows() {
   S.rows = [];
   const mobile = window.innerWidth < 820;
   const avail = el.scroll.clientHeight - 16;
-  const rowH = mobile ? 130 : Math.max(80, Math.min(320, Math.floor((avail - (view.rows - 1) * 10) / view.rows) - 18));
+  const n = shownRows();
+  const rowH = mobile ? 130 : Math.max(80, Math.min(320, Math.floor((avail - (n - 1) * 10) / n) - 18));
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  for (let r = 0; r < view.rows; r++) {
+  for (let r = 0; r < n; r++) {
     const row = document.createElement("div");
     row.className = "srow";
     row.innerHTML = `<div class="fax" style="height:${rowH}px"></div>
@@ -262,7 +268,9 @@ async function openSelection() {
   if (analysisOpen) return;
   analysisOpen = true;
   stopPlay();
-  try { await openAnalysis({ ...selCtx(), onClose: () => { analysisOpen = false; } }); } catch (err) { analysisOpen = false; console.warn(err); toast("Analysevinduet kunne ikke åbnes: " + err.message, 5000); }
+  // the whole frequency range goes along: only the marking's length matters here, the call is framed in the window
+  const ctx = selCtx();
+  try { await openAnalysis({ ...ctx, sel: { ...ctx.sel, f0: 0, f1: ctx.src.sampleRate / 2 }, onClose: () => { analysisOpen = false; } }); } catch (err) { analysisOpen = false; console.warn(err); toast("Analysevinduet kunne ikke åbnes: " + err.message, 5000); }
 }
 $("[data-sel-open]").addEventListener("click", openSelection);
 // small boxes: send the marking to the entry form (species, calls, birds) at the marking's start
@@ -385,7 +393,7 @@ async function renderPage() {
   await Promise.all(jobs);
   if (token !== S.token) return;
   // read ahead: next page
-  const next = ps + pageLen();
+  const next = ps + pageStep();
   for (const rv of S.rows) {
     const t0 = next + rv.r * view.secs;
     if (t0 < S.src.duration) getImage(t0, rv.w, rv.h).catch(() => {});
@@ -449,7 +457,8 @@ function drawOverlays() {
     for (const d of vis) {
       if (d.t + d.dur <= t0 || d.t >= t1) continue;
       const l = Math.max(0, (d.t - t0) / view.secs) * 100, r = Math.min(1, (d.t + d.dur - t0) / view.secs) * 100;
-      html += `<span class="mk-det" style="left:${l}%;width:${r - l}%"><b>${esc(d.label)} ${Math.round(d.conf * 100)}%</b></span>`;
+      // the arrow in the top right corner sends the detection to the entry panel (same as "Brug" in the list)
+      html += `<span class="mk-det" style="left:${l}%;width:${r - l}%"><b>${esc(d.label)} ${Math.round(d.conf * 100)}%</b><button class="mk-use" type="button" data-det-use data-t="${d.t}" data-dur="${d.dur}" data-label="${esc(d.label)}" title="${esc(d.label)} til indtastning" aria-label="Send ${esc(d.label)} til indtastningen">➜</button></span>`;
     }
     for (const h of S.similar) {
       if (h.t + 3 <= t0 || h.t >= t1) continue;
@@ -472,6 +481,19 @@ function drawOverlays() {
   }
 }
 
+// the arrow on a detection box: put the species in the entry panel, at the detection
+function useDetection(t, dur, label) {
+  goTo(t + Math.min(0.5, dur / 2));
+  el.sp.value = label; el.calls.value = "1"; el.calls.focus(); el.calls.select();
+}
+el.rows.addEventListener("pointerdown", (e) => { if (e.target.closest("[data-det-use]")) e.stopPropagation(); }, true);
+el.rows.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-det-use]");
+  if (!b) return;
+  e.stopPropagation();
+  useDetection(+b.dataset.t, +b.dataset.dur, b.dataset.label);
+});
+
 // ---------------------------------------------------------------- navigation
 function goPage(p) {
   p = Math.max(0, Math.min(pageCount() - 1, p));
@@ -482,7 +504,7 @@ function goPage(p) {
   persistSoon();
 }
 function goTo(t) {
-  S.page = Math.max(0, Math.min(pageCount() - 1, Math.floor(t / pageLen())));
+  S.page = Math.max(0, Math.min(pageCount() - 1, Math.floor(t / pageStep())));
   S.cursor = t;
   renderPage();
   updateClock();
@@ -676,8 +698,29 @@ function selectTab(name) {
   if (name === "cust") renderCustom();
   if (name === "keys") hotkeys.render($('[data-panel="keys"]'));
 }
-$$("[data-tab]").forEach((b) => b.addEventListener("click", () => selectTab(b.dataset.tab)));
-$("[data-open-totals]").addEventListener("click", () => { selectTab("tot"); $(".bottom").scrollIntoView({ block: "nearest", behavior: "smooth" }); });
+$$("[data-tab]").forEach((b) => b.addEventListener("click", () => { selectTab(b.dataset.tab); if (!drawerOpen) setDrawer(true); }));
+$("[data-open-totals]").addEventListener("click", () => { selectTab("tot"); setDrawer(true); $(".bottom").scrollIntoView({ block: "nearest", behavior: "smooth" }); });
+function setDrawer(open) {
+  const anchor = S.src ? pageStart() : 0;
+  drawerOpen = open;
+  store.set(DRAWER_KEY, open);
+  const d = $("[data-drawer]"), b = $("[data-drawer-toggle]");
+  d.classList.toggle("is-open", open);
+  b.setAttribute("aria-expanded", String(open));
+  b.firstElementChild.textContent = open ? "▼" : "▲";
+  $("[data-drawer-label]").textContent = open ? "Skjul" : "Vis";
+  b.title = open ? "Fold panelet ned og vis alle spektrogramrækker" : "Fold panelet op (fund, totaler, statistik)";
+  if (S.src && renderer) { S.page = Math.min(pageCount() - 1, Math.floor(anchor / pageStep())); buildRows(); renderPage(); drawOverlays(); updateClock(); }
+}
+$("[data-drawer-toggle]").addEventListener("click", () => setDrawer(!drawerOpen));
+setDrawer(drawerOpen);
+// a species in the list on the left: only its detections on the right and in the spectrograms
+$("[data-det-species]").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-det-sp]");
+  if (!b) return;
+  $("[data-det-focus]").value = b.dataset.detSp;
+  renderDets(); drawOverlays();
+});
 function refreshTotals(force) {
   const host = $('[data-panel="tot"]');
   if (host.hidden && !force) return;
@@ -697,19 +740,29 @@ function refreshTotals(force) {
 // ---------------------------------------------------------------- model detections
 let VIS = [], EMPTY_TXT = "";
 function renderDets() {
-  const vis = visibleDets();
+  const all = visibleDets();
+  const fsel = $("[data-det-focus]");
+  if (fsel.value && !all.some((d) => d.label === fsel.value)) fsel.value = "";
+  const focus = fsel.value;
+  // left: every species with its number of detections and best score; a click shows only that species on the right
+  const groups = new Map();
+  for (const d of all) { const g = groups.get(d.label) || { n: 0, best: 0 }; g.n++; g.best = Math.max(g.best, d.conf); groups.set(d.label, g); }
+  const side = $("[data-det-species]");
+  side.hidden = all.length === 0;
+  side.innerHTML = `<button type="button" class="det-sp${focus ? "" : " is-on"}" data-det-sp="" aria-pressed="${!focus}"><span>Alle arter</span><b>${all.length}</b></button>`
+    + [...groups].sort((a, b) => b[1].n - a[1].n || a[0].localeCompare(b[0], "da"))
+      .map(([name, g]) => `<button type="button" class="det-sp${name === focus ? " is-on" : ""}" data-det-sp="${esc(name)}" aria-pressed="${name === focus}" title="Højeste sikkerhed ${Math.round(g.best * 100)} %"><span>${esc(name)}</span><b>${g.n}</b></button>`).join("");
+  const vis = focus ? all.filter((d) => d.label === focus) : all;
   VIS = vis;
-  el.detCount.textContent = S.dets.length ? `(${vis.length})` : "";
+  el.detCount.textContent = S.dets.length ? `(${all.length})` : "";
   el.detEmpty.hidden = vis.length > 0;
   if (!EMPTY_TXT) EMPTY_TXT = el.detEmpty.innerHTML;
   el.detEmpty.innerHTML = S.dets.length && !vis.length ? `Ingen fugle over ${Math.round(filters.get().threshold * 100)} %. Sænk sikkerheden i værktøjslinjen.` : EMPTY_TXT;
   el.detTable.hidden = vis.length === 0;
   const multi = new Set(vis.map((d) => d.m)).size > 1;
   $("[data-col-model]").hidden = !multi;
-  const fsel = $("[data-det-focus]"), fcur = fsel.value;
-  const names = [...new Set(vis.map((d) => d.label))].sort((a, b) => a.localeCompare(b, "da"));
-  fsel.innerHTML = `<option value="">Alle fund (${names.length} arter)</option>` + names.map((n) => `<option value="${esc(n)}"${n === fcur ? " selected" : ""}>${esc(n)}</option>`).join("");
-  $("[data-det-focus-box]").hidden = vis.length === 0;
+  const names = [...groups.keys()].sort((a, b) => a.localeCompare(b, "da"));
+  fsel.innerHTML = `<option value="">Alle fund (${names.length} arter)</option>` + names.map((n) => `<option value="${esc(n)}"${n === focus ? " selected" : ""}>${esc(n)}</option>`).join("");
   $("[data-det-export]").hidden = vis.length === 0;
   el.detHidden.textContent = S.dets.length ? `${hiddenLow} under tærsklen, ${hiddenNB} af skjulte lydtyper${hiddenDate ? ", " + hiddenDate + " uden for artens datointerval" : ""}${hiddenOther ? ", " + hiddenOther : ""} er skjult.${geoState.note ? " " + geoState.note + "." : ""}` : "";
   const rows = vis.slice(0, 1500).map((d, i) => `<tr data-t="${d.t}">
@@ -758,12 +811,28 @@ el.detTable.addEventListener("click", (e) => {
   const tr = e.target.closest("[data-t]");
   if (use) {
     const d = VIS[+use.dataset.use];
-    goTo(d.t + Math.min(0.5, d.dur / 2));
-    el.sp.value = d.label; el.calls.value = "1"; el.calls.focus(); el.calls.select();
+    useDetection(d.t, d.dur, d.label);
     return;
   }
   if (tr) goTo(+tr.dataset.t);
 });
+
+// which sound types are shown (birds, frogs, insects, …): the models tag every class; the choice is a filter
+const kindsSel = $("[data-kinds]");
+function fillKinds() {
+  const on = new Set(filters.get().classes || ["bird"]);
+  kindsSel.querySelector(".kinds-list").innerHTML = KINDS.map(([id, name]) => `<label class="check"><input type="checkbox" value="${id}"${on.has(id) ? " checked" : ""}> ${esc(name)}</label>`).join("");
+  const names = KINDS.filter(([id]) => on.has(id)).map(([, n]) => n.replace(/\s*\(.*\)$/, ""));
+  kindsSel.querySelector("summary span").textContent = names.length === KINDS.length ? "Alle" : names.length > 2 ? `${names.length} typer` : names.join(" + ") || "Ingen";
+}
+kindsSel.addEventListener("change", () => {
+  const classes = [...kindsSel.querySelectorAll("input:checked")].map((i) => i.value);
+  filters.update({ classes: classes.length ? classes : ["bird"] });
+  fillKinds();
+  if (S.src) { renderDets(); drawOverlays(); }
+});
+window.addEventListener("nattraek:filters", fillKinds);
+fillKinds();
 
 // choose one or several models; hits from all of them end up in one list (tagged with the model)
 const MSEL = "nattraek.models.sel";
@@ -899,11 +968,31 @@ $$("[data-set]").forEach((c) => {
     if (k === "cmap") renderer.setColormap(v);
     else if (k === "gain" || k === "contrast") renderer.setLevels(view.gain, view.contrast);
     else if (k === "bandAudio") toast(v ? "Lyden filtreres nu til det viste frekvensområde (afspilning og eksport)" : "Lyden afspilles uden filter");
-    else if (k === "rows" || k === "secs") { S.page = Math.floor(anchor / pageLen()); buildRows(); renderPage(); updateClock(); }
+    else if (k === "rows" || k === "secs" || k === "overlap") { S.page = Math.min(pageCount() - 1, Math.floor(anchor / pageStep())); buildRows(); renderPage(); updateClock(); }
     else { cache.clear(); drawFreqAxis(); renderPage(); }
   };
   c.addEventListener(c.type === "range" && (k === "gain" || k === "contrast") ? "input" : "change", apply);
 });
+// "Visning": appearance presets set brightness, contrast and noise filter together (colours and frequencies stay)
+const VIEW_PRESETS = {
+  standard: { gain: 0, contrast: 1.3, denoise: 0.6 },
+  weak: { gain: 0.12, contrast: 1.8, denoise: 0.7 },
+  noisy: { gain: -0.05, contrast: 1.6, denoise: 0.85 },
+  raw: { gain: 0, contrast: 1, denoise: 0 },
+};
+$$("[data-view-preset]").forEach((b) => b.addEventListener("click", () => {
+  const p = VIEW_PRESETS[b.dataset.viewPreset];
+  for (const [k, v] of Object.entries(p)) {
+    const c = $(`[data-set="${k}"]`);
+    c.value = String(v);
+    c.dispatchEvent(new Event(k === "denoise" ? "change" : "input"));
+  }
+  toast(`Visning: ${b.textContent}`);
+}));
+// the popup closes when the person clicks or presses Esc outside it
+const viewPop = $("[data-view-pop]");
+document.addEventListener("pointerdown", (e) => { if (viewPop.open && !viewPop.contains(e.target)) viewPop.open = false; });
+viewPop.addEventListener("keydown", (e) => { if (e.key === "Escape") { viewPop.open = false; viewPop.querySelector("summary").focus(); } });
 $("[data-freq-preset]").addEventListener("change", (e) => {
   const m = /^(\d+)-(\d+)$/.exec(e.target.value);
   if (!m) return;

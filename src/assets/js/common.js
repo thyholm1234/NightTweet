@@ -187,7 +187,7 @@ export function download(name, text, type = "text/csv;charset=utf-8") {
 
 // Danish names of species commonly heard at night (nocmig). Model labels are added on top.
 export const SPECIES = [
-  "Rødvingedrossel", "Sangdrossel", "Solsort", "Misteldrossel", "Sjagger", "Ringdrossel", "Rødhals", "Vandrikse",
+  "Vindrossel", "Sangdrossel", "Solsort", "Misteldrossel", "Sjagger", "Ringdrossel", "Rødhals", "Vandrikse",
   "Plettet rørvagtel", "Engsnarre", "Skovsneppe", "Dobbeltbekkasin", "Enkeltbekkasin", "Storspove", "Regnspove", "Hjejle",
   "Strandhjejle", "Stor præstekrave", "Vibe", "Rødben", "Sortklire", "Svaleklire", "Tinksmed", "Hvidklire", "Mudderklire",
   "Dværgryle", "Almindelig ryle", "Islandsk ryle", "Kærløber", "Stenvender", "Strandskade", "Lille kobbersneppe",

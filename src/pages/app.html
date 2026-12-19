@@ -22,35 +22,55 @@
     <button class="btn btn-sm" type="button" data-demo>Demo-nat</button>
   </div>
   <span class="sep" aria-hidden="true"></span>
-  <div class="tool-group">
-    <label>Rækker <select class="select" data-set="rows"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
-    <label>á <select class="select" data-set="secs"><option value="5">5 s</option><option value="10">10 s</option><option value="15">15 s</option><option value="20" selected>20 s</option><option value="30">30 s</option><option value="60">60 s</option></select></label>
-  </div>
-  <span class="sep" aria-hidden="true"></span>
-  <div class="tool-group">
-    <label>Farver <select class="select" data-set="cmap"></select></label>
-    <label>Lys <input type="range" min="-0.4" max="0.4" step="0.01" value="0" data-set="gain"></label>
-    <label>Kontrast <input type="range" min="0.6" max="3" step="0.05" value="1.3" data-set="contrast"></label>
-    <label>Støjfilter <input type="range" min="0" max="1" step="0.05" value="0.6" data-set="denoise"></label>
-  </div>
-  <span class="sep" aria-hidden="true"></span>
-  <fieldset class="tool-group freq">
-    <legend>Frekvensafskæring</legend>
-    <label>Fra <input class="input mono" type="number" min="0" max="23900" step="100" inputmode="numeric" data-set="fmin" aria-describedby="freq-help"> Hz</label>
-    <label>Til <input class="input mono" type="number" min="200" max="24000" step="100" inputmode="numeric" data-set="fmax" aria-describedby="freq-help"> Hz</label>
-    <label class="sr-only" for="freq-preset">Forvalg af frekvensområde</label>
-    <select class="select" id="freq-preset" data-freq-preset aria-label="Forvalg af frekvensområde">
-      <option value="">Forvalg …</option>
-      <option value="0-24000">Alt (0–24 kHz)</option>
-      <option value="0-12000">Almindelig (0–12 kHz)</option>
-      <option value="0-4000">Lave kald (0–4 kHz)</option>
-      <option value="4000-12000">Høje kald (4–12 kHz)</option>
-      <option value="5000-10000">Drosler og tsiip (5–10 kHz)</option>
-    </select>
-    <label class="check" title="Båndfilteret bruges også, når du afspiller og eksporterer"><input type="checkbox" data-set="bandAudio"> Filtrér også lyden</label>
-    <span class="sr-only" id="freq-help">Spektrogrammet viser kun frekvenserne mellem de to værdier. Hvis Filtrér også lyden er slået til, afspilles og eksporteres kun dette område.</span>
-  </fieldset>
-  <label class="tool-group fftl">FFT <select class="select" data-set="fft"><option>256</option><option>512</option><option selected>1024</option><option>2048</option></select></label>
+  <details class="tool-group view-pop" data-view-pop>
+    <summary class="btn btn-sm" aria-label="Spektrogrammets udseende: rækker, farver, frekvensområde og FFT">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v1.5H2zm0 4.25h12v1.5H2zm0 4.25h12V13H2z"/><circle cx="5" cy="3.75" r="1.6"/><circle cx="10.5" cy="8" r="1.6"/><circle cx="7" cy="12.25" r="1.6"/></svg>Visning</summary>
+    <div class="view-panel" role="group" aria-label="Spektrogrammets udseende">
+      <div class="vp-row" role="group" aria-label="Forudindstillinger">
+        <span class="vp-h">Forudindstilling</span>
+        <span class="vp-presets">
+          <button class="btn btn-sm" type="button" data-view-preset="standard">Standard</button>
+          <button class="btn btn-sm" type="button" data-view-preset="weak">Svage kald</button>
+          <button class="btn btn-sm" type="button" data-view-preset="noisy">Meget støj</button>
+          <button class="btn btn-sm" type="button" data-view-preset="raw">Uden filter</button>
+        </span>
+      </div>
+      <div class="vp-row">
+        <span class="vp-h">Sider</span>
+        <label>Rækker <select class="select" data-set="rows"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
+        <label>á <select class="select" data-set="secs"><option value="5">5 s</option><option value="10">10 s</option><option value="15">15 s</option><option value="20" selected>20 s</option><option value="30">30 s</option><option value="60">60 s</option></select></label>
+        <label title="Hvor meget af den forrige side, der ses igen øverst på den næste, så et kald ved kanten ses helt">Overlap ved sideskift <select class="select" data-set="overlap"><option value="0" selected>0 %</option><option value="0.05">5 %</option><option value="0.1">10 %</option><option value="0.15">15 %</option><option value="0.25">25 %</option><option value="0.5">50 %</option></select></label>
+      </div>
+      <div class="vp-row">
+        <span class="vp-h">Farver</span>
+        <label class="sr-only" for="vp-cmap">Farveskala</label>
+        <select class="select" id="vp-cmap" data-set="cmap"></select>
+        <label>Lys <input type="range" min="-0.4" max="0.4" step="0.01" value="0" data-set="gain"></label>
+        <label>Kontrast <input type="range" min="0.6" max="3" step="0.05" value="1.3" data-set="contrast"></label>
+        <label>Støjfilter <input type="range" min="0" max="1" step="0.05" value="0.6" data-set="denoise"></label>
+      </div>
+      <fieldset class="vp-row freq">
+        <legend class="vp-h">Frekvens</legend>
+        <label>Fra <input class="input mono" type="number" min="0" max="23900" step="100" inputmode="numeric" data-set="fmin" aria-describedby="freq-help"> Hz</label>
+        <label>Til <input class="input mono" type="number" min="200" max="24000" step="100" inputmode="numeric" data-set="fmax" aria-describedby="freq-help"> Hz</label>
+        <label class="sr-only" for="freq-preset">Forvalg af frekvensområde</label>
+        <select class="select" id="freq-preset" data-freq-preset aria-label="Forvalg af frekvensområde">
+          <option value="">Forvalg …</option>
+          <option value="0-24000">Alt (0–24 kHz)</option>
+          <option value="0-12000">Almindelig (0–12 kHz)</option>
+          <option value="0-4000">Lave kald (0–4 kHz)</option>
+          <option value="4000-12000">Høje kald (4–12 kHz)</option>
+          <option value="5000-10000">Drosler og tsiip (5–10 kHz)</option>
+        </select>
+        <label class="check" title="Båndfilteret bruges også, når du afspiller og eksporterer"><input type="checkbox" data-set="bandAudio"> Filtrér også lyden</label>
+        <span class="sr-only" id="freq-help">Spektrogrammet viser kun frekvenserne mellem de to værdier. Hvis Filtrér også lyden er slået til, afspilles og eksporteres kun dette område.</span>
+      </fieldset>
+      <div class="vp-row">
+        <span class="vp-h">Opløsning</span>
+        <label>FFT <select class="select" data-set="fft"><option>256</option><option>512</option><option selected>1024</option><option>2048</option></select></label>
+      </div>
+    </div>
+  </details>
   <span class="sep" aria-hidden="true"></span>
   <div class="tool-group thr">
     <label for="thr-in">Sikkerhed ≥ <output data-thr-out for="thr-in">50 %</output></label>
@@ -142,7 +162,7 @@
       <span class="pos" data-pos></span>
       <input class="input mono" type="time" step="1" style="width:120px;height:28px" data-goto aria-label="Gå til klokkeslæt">
     </div>
-    <section class="bottom" aria-label="Fund og totaler">
+    <section class="bottom" aria-label="Fund og totaler" data-drawer>
       <div class="tabs" role="tablist">
         <button class="tab" type="button" role="tab" aria-selected="true" data-tab="det">Fund fra model <span class="muted" data-det-count></span></button>
         <button class="tab" type="button" role="tab" aria-selected="false" data-tab="tot">Nattens total</button>
@@ -154,9 +174,13 @@
           <div class="progress" style="width:140px" hidden data-prog><i></i></div>
           <span class="small muted" data-prog-text></span>
           <button class="btn btn-sm btn-danger" type="button" hidden data-cancel>Stop</button>
+          <button class="btn btn-sm drawer-toggle" type="button" data-drawer-toggle aria-expanded="false" aria-controls="drawer-panels"><span aria-hidden="true">▲</span> <span data-drawer-label>Vis</span></button>
         </div>
       </div>
-      <div class="tabpanel" role="tabpanel" data-panel="det">
+      <div class="drawer-panels" id="drawer-panels">
+      <div class="tabpanel det-panel" role="tabpanel" data-panel="det">
+        <nav class="det-side" data-det-species aria-label="Arter i fundene"></nav>
+        <div class="det-main">
         <p class="pad muted" data-det-hidden aria-live="polite" style="margin:0 0 4px"></p>
         <div class="pad muted" data-det-empty>Ingen fund endnu. Hent en model under <a href="/features/copilot/">Modeller</a> og tryk <b>Find fugle med model</b> – eller gå optagelsen igennem og tast selv ind til højre.</div>
         <div class="pad det-export" data-det-export hidden>
@@ -175,22 +199,24 @@
           <thead><tr><th>Tid</th><th>Art</th><th>Sikkerhed</th><th data-col-model hidden>Model</th><th></th></tr></thead>
           <tbody></tbody>
         </table>
+        </div>
       </div>
       <div class="tabpanel pad" role="tabpanel" data-panel="tot" hidden></div>
       <div class="tabpanel pad" role="tabpanel" data-panel="stat" hidden aria-live="polite"></div>
       <div class="tabpanel pad" role="tabpanel" data-panel="sim" hidden aria-live="polite"></div>
       <div class="tabpanel pad" role="tabpanel" data-panel="cust" hidden aria-live="polite"></div>
       <div class="tabpanel pad" role="tabpanel" data-panel="keys" hidden></div>
+      </div>
     </section>
   </section>
 
   <aside class="entry" aria-label="Manuel indtastning">
     <div class="entry-h">
-      <h2>Indtastning <span class="chip" data-engine-chip><span class="dot"></span><span>Motor …</span></span></h2>
+      <h2>Indtastning</h2>
       <div class="clock" aria-live="polite"><span class="wall" data-wall>--:--:--</span><span class="off" data-off>i filen 0:00:00.0</span></div>
     </div>
     <form class="entry-form" data-entry-form autocomplete="off">
-      <label class="field"><span>Art</span><input class="input" list="species-list" placeholder="fx Rødvingedrossel" data-sp required></label>
+      <label class="field"><span>Art</span><input class="input" list="species-list" placeholder="fx Vindrossel" data-sp required></label>
       <datalist id="species-list" data-species-list></datalist>
       <div class="recent" data-recent></div>
       <div class="two">

@@ -90,7 +90,9 @@ export function mountTotals(host, getRecs, opts = {}) {
     const recs = getRecs();
     const t = computeTotals(recs, { callsFallback });
     const val = (c) => (c ? c[metric] : 0);
-    const label = { count: "Antal (fugle, ellers kald)", birds: "Estimerede fugle", calls: "Kald" }[metric];
+    const label = { count: "Antal (fugle, ellers kald)", calls: "Kald" }[metric];
+    // several nights (the count page): species × night instead of species × hour
+    const perNight = opts.byNight && recs.length > 1 ? recs.map((r) => ({ r, t: computeTotals([r], { callsFallback }) })) : null;
     let firstAfter = t.hours.findIndex((h) => h.afterMidnight);
     const head = t.hours.map((h, i) => `<th class="num${i === firstAfter ? " mid-line" : ""}" title="${esc(h.date)}">${esc(h.label)}</th>`).join("");
     const body = t.species.map((sp) => {
@@ -116,30 +118,43 @@ export function mountTotals(host, getRecs, opts = {}) {
       <div class="totals-tools">
         <div class="seg" role="group" aria-label="Vis">
           <button type="button" data-m="count" aria-pressed="${metric === "count"}">Antal</button>
-          <button type="button" data-m="birds" aria-pressed="${metric === "birds"}">Fugle</button>
           <button type="button" data-m="calls" aria-pressed="${metric === "calls"}">Kald</button>
         </div>
         <label class="small muted"><input type="checkbox" data-fallback ${callsFallback ? "checked" : ""}> Brug antal kald, hvor der ikke er estimeret fugle</label>
         <span style="flex:1"></span>
-        <button class="btn btn-sm" type="button" data-copy>Kopiér timetal</button>
+        <button class="btn btn-sm" type="button" data-copy>${perNight ? "Kopiér tal" : "Kopiér timetal"}</button>
         <button class="btn btn-sm btn-primary" type="button" data-csv>Hent CSV</button>
       </div>
-      ${t.species.length ? `<div class="tbl-wrap"><table class="tbl hour-matrix">
+      ${t.species.length && perNight ? nightMatrix() : t.species.length ? `<div class="tbl-wrap"><table class="tbl hour-matrix">
         <caption class="sr-only">${esc(label)} pr. art og time</caption>
         <thead><tr><th>Art</th>${head}<th class="num">I alt</th></tr></thead>
         <tbody>${body}<tr class="sum"><td>I alt</td>${sums}<td class="num">${t.sum[metric]}</td></tr></tbody>
       </table></div>
       <p class="small muted">Timer er hele klokketimer i lokal tid (fx 22–23 = 22:00–23:00), som på Trektellen. Den lilla streg markerer midnat.</p>`
         : `<p class="muted">Ingen indtastninger endnu. Gem fugle i panelet til højre, så kommer tallene her.</p>`}`;
+    function nightMatrix() {
+      const nl = opts.nightLabel || ((x) => x);
+      const head = perNight.map(({ r }) => `<th class="num" title="${esc(nl(r.night || r.name))}">${esc((r.night || r.name).slice(5).split("-").reverse().join("/"))}</th>`).join("");
+      const rows = t.species.map((sp) => `<tr><td>${esc(sp)}</td>${perNight.map(({ t: nt }) => { const v = nt.perSp.get(sp) ? nt.perSp.get(sp)[metric] : 0; return `<td class="num${v ? (v >= 10 ? " hot" : "") : " zero"}">${v || "·"}</td>`; }).join("")}<td class="num"><b>${t.perSp.get(sp)[metric]}</b></td></tr>`).join("");
+      const sums = perNight.map(({ t: nt }) => `<td class="num">${nt.sum[metric]}</td>`).join("");
+      return `<div class="tbl-wrap"><table class="tbl hour-matrix">
+        <caption class="sr-only">${esc(label)} pr. art og nat</caption>
+        <thead><tr><th>Art</th>${head}<th class="num">I alt</th></tr></thead>
+        <tbody>${rows}<tr class="sum"><td>I alt</td>${sums}<td class="num">${t.sum[metric]}</td></tr></tbody>
+      </table></div>
+      <p class="small muted">Én kolonne pr. nat (dato for aftenen). Vælg én nat for at se timetallene til Trektellen.</p>`;
+    }
     host.querySelectorAll("[data-m]").forEach((b) => b.addEventListener("click", () => { metric = b.dataset.m; draw(); }));
     host.querySelector("[data-fallback]").addEventListener("change", (e) => { callsFallback = e.target.checked; draw(); });
     host.querySelector("[data-csv]").addEventListener("click", () => {
       const first = recs[0];
       const d = first ? fmtIsoDate(new Date(first.start)) : "nat";
-      download(`nattraek_timetal_${d}.csv`, totalsCsv(t));
+      if (perNight) download(`nattraek_naetter_${d}.csv`, ["nat;art;antal;kald", ...perNight.flatMap(({ r, t: nt }) => nt.species.map((sp) => [r.night || r.name, sp, nt.perSp.get(sp).count, nt.perSp.get(sp).calls].join(";")))].join("\n"));
+      else download(`nattraek_timetal_${d}.csv`, totalsCsv(t));
     });
     host.querySelector("[data-copy]").addEventListener("click", async () => {
-      try { await navigator.clipboard.writeText(totalsText(t)); toast("Timetal kopieret"); } catch { toast("Kunne ikke kopiere – brug CSV i stedet"); }
+      const text = perNight ? perNight.map(({ r, t: nt }) => [`${r.night || r.name}:`, ...nt.species.map((sp) => `  ${sp}: ${nt.perSp.get(sp)[metric]}`)].join("\n")).join("\n") : totalsText(t);
+      try { await navigator.clipboard.writeText(text); toast(perNight ? "Tal kopieret" : "Timetal kopieret"); } catch { toast("Kunne ikke kopiere – brug CSV i stedet"); }
     });
   };
   draw();

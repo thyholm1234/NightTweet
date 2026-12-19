@@ -288,7 +288,7 @@
     }
     return lut;
   })();
-  var SPECIES = ["Rødvingedrossel", "Sangdrossel", "Solsort", "Vandrikse", "Skovsneppe", "Rødhals", "Hjejle"];
+  var SPECIES = ["Vindrossel", "Sangdrossel", "Solsort", "Vandrikse", "Skovsneppe", "Rødhals", "Hjejle"];
   // Calls are generated deterministically for 2.5-second buckets of the recording.
   function callsBetween(t0, t1) {
     var out = [], b0 = Math.floor(t0 / 2.5) - 1, b1 = Math.ceil(t1 / 2.5);
@@ -375,7 +375,7 @@
     };
     if (!state.entries) {
       state.entries = [
-        { t: 4927, sp: "Rødvingedrossel", calls: 12, birds: 8 },
+        { t: 4927, sp: "Vindrossel", calls: 12, birds: 8 },
         { t: 6771, sp: "Sangdrossel", calls: 5, birds: 4 },
         { t: 24931, sp: "Skovsneppe", calls: 1, birds: 1 }
       ];

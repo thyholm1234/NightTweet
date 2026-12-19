@@ -1,96 +1,123 @@
-// Count page: pick saved recordings and show night / midnight / hourly totals.
-import { $, $$, esc, store, initShell, fmtClock, fmtDate } from "./common.js";
-import { mountTotals } from "./totals.js";
-import { startSync, queue as syncQueue } from "./sync.js";
+// Count page: the person's entries as a database of nights (dates), per project – not per sound file. One night gives
+// the hourly table for Trektellen; several nights give species × night.
+import { $, $$, esc, store, initShell } from "./common.js";
+import { mountTotals, countOf } from "./totals.js";
+import { listProjects, activeProject, setActiveProject, projectEntries, deleteNight, allEntries, syncEntries } from "./db.js";
+import { startSync } from "./sync.js";
 
 initShell();
 
-const SEL_KEY = "nattraek.countSel";
-
-function loadRecs() {
-  const idx = store.get("nattraek.recs", []);
-  return idx.map((key) => ({ key, ...(store.get("nattraek.rec." + key, null) || {}) }))
-    .filter((r) => r.start)
-    .sort((a, b) => new Date(a.start) - new Date(b.start));
+const SEL_KEY = "nattraek.countNights";
+const RANGE_KEY = "nattraek.countRange";
+const WD = ["søn", "man", "tir", "ons", "tor", "fre", "lør"];
+const MON = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
+const pad = (n) => String(n).padStart(2, "0");
+const hm = (ms) => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+/** "fre 17. okt 2026" for night "2026-10-17". */
+function nightLabel(night) {
+  const [y, m, d] = night.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  return `${WD[dt.getDay()]} ${d}. ${MON[m - 1]} ${y}`;
 }
 
-let recs = loadRecs();
-let selected = new Set(store.get(SEL_KEY, null) || recs.map((r) => r.key));
+let entries = [];          // every entry of the project: {at, night, sp, calls, birds, rec, recName}
+let nights = [];           // [{night, entries, first, last, recs:Set}] newest first
+let selected = new Set(store.get(SEL_KEY, []));
+const range = store.get(RANGE_KEY, { from: "", to: "" });
+const projSel = $("[data-project]");
 
-function sums(r) {
-  let calls = 0, birds = 0;
-  for (const e of r.entries || []) { calls += Number(e.calls) || 0; birds += Number(e.birds) || 0; }
-  return { calls, birds, n: (r.entries || []).length };
-}
-
-function renderList() {
-  const body = $("[data-recs] tbody");
-  if (!recs.length) {
-    body.innerHTML = `<tr><td colspan="8" class="muted">Ingen optagelser endnu. Åbn en lydfil (eller demo-natten) i analysen og tast fugle ind – så dukker den op her.</td></tr>`;
-  } else {
-    body.innerHTML = recs.map((r) => {
-      const s = new Date(r.start), e = new Date(s.getTime() + (r.duration || 0) * 1000), t = sums(r);
-      return `<tr data-key="${esc(r.key)}">
-        <td><input type="checkbox" ${selected.has(r.key) ? "checked" : ""} aria-label="Medtag ${esc(r.name)}"></td>
-        <td><b>${esc(r.name || r.key)}</b>${r.manualStart ? ' <span class="small muted">(starttid rettet)</span>' : ""}</td>
-        <td>${esc(fmtDate(s))} ${esc(fmtClock(s))}</td>
-        <td>${esc(fmtClock(e))}</td>
-        <td class="num">${t.n}</td><td class="num">${t.calls}</td><td class="num">${t.birds}</td>
-        <td class="num"><button class="btn btn-sm btn-danger" type="button" data-del>Slet</button></td>
-      </tr>`;
-    }).join("");
+/** Entries saved before projects existed live only per recording in localStorage: put them in "Standard" once. */
+async function adoptOldRecordings() {
+  const keys = store.get("nattraek.recs", []);
+  if (!keys.length) return;
+  const known = new Set((await allEntries().catch(() => [])).map((e) => e.rec));
+  for (const key of keys) {
+    if (known.has(key)) continue;
+    const r = store.get("nattraek.rec." + key, null);
+    if (r && r.start && r.entries && r.entries.length) await syncEntries("default", key, r.name || key, r.start, r.entries).catch(() => {});
   }
-  const chosen = recs.filter((r) => selected.has(r.key));
-  $("[data-recs-note]").textContent = recs.length ? `${chosen.length} af ${recs.length} optagelser valgt. Optællingerne gemmes kun i denne browser.` : "";
-  if (chosen.length) {
-    const a = new Date(chosen[0].start);
-    const last = chosen[chosen.length - 1];
-    const b = new Date(new Date(last.start).getTime() + (last.duration || 0) * 1000);
-    $("[data-range]").textContent = `${fmtDate(a)} ${fmtClock(a)} – ${fmtDate(b)} ${fmtClock(b)}`;
-  } else $("[data-range]").textContent = "";
 }
 
-const totals = mountTotals($("[data-totals]"), () => recs.filter((r) => selected.has(r.key)));
+async function load() {
+  const projects = await listProjects();
+  const cur = activeProject();
+  projSel.innerHTML = projects.map((p) => `<option value="${esc(p.id)}"${p.id === cur ? " selected" : ""}>${esc(p.name)}</option>`).join("");
+  entries = await projectEntries(cur);
+  const by = new Map();
+  for (const e of entries) {
+    const n = by.get(e.night) || { night: e.night, entries: [], first: Infinity, last: -Infinity, recs: new Set() };
+    n.entries.push(e); n.first = Math.min(n.first, e.at); n.last = Math.max(n.last, e.at); n.recs.add(e.rec);
+    by.set(e.night, n);
+  }
+  nights = [...by.values()].sort((a, b) => b.night.localeCompare(a.night));
+  // first visit: the latest night
+  if (!store.get(SEL_KEY, null) && nights.length) selected = new Set([nights[0].night]);
+  render();
+}
 
-function refresh() {
+const inRange = (n) => (!range.from || n.night >= range.from) && (!range.to || n.night <= range.to);
+const shown = () => nights.filter(inRange);
+const chosen = () => shown().filter((n) => selected.has(n.night));
+
+function render() {
   store.set(SEL_KEY, [...selected]);
-  renderList();
+  $("[data-from]").value = range.from; $("[data-to]").value = range.to;
+  const list = shown();
+  const body = $("[data-nights] tbody");
+  body.innerHTML = list.length ? list.map((n) => {
+    const sp = new Set(n.entries.map((e) => e.sp)).size;
+    let count = 0, calls = 0;
+    for (const e of n.entries) { count += countOf(e, true); calls += Number(e.calls) || 0; }
+    return `<tr data-night="${n.night}">
+      <td><input type="checkbox" ${selected.has(n.night) ? "checked" : ""} aria-label="Medtag natten ${esc(nightLabel(n.night))}"></td>
+      <td><b>${esc(nightLabel(n.night))}</b>${n.recs.size > 1 ? ` <span class="small muted">${n.recs.size} lydfiler</span>` : ""}</td>
+      <td class="mono">${hm(n.first)}–${hm(n.last)}</td>
+      <td class="num">${n.entries.length}</td><td class="num">${sp}</td><td class="num">${count}</td><td class="num">${calls}</td>
+      <td class="num"><button class="btn btn-sm btn-danger" type="button" data-del>Slet</button></td>
+    </tr>`;
+  }).join("") : `<tr><td colspan="8" class="muted">${nights.length ? "Ingen nætter i den valgte periode." : "Ingen indtastninger i projektet endnu. Åbn en optagelse i analysen og tast fugle ind – så kommer natten her."}</td></tr>`;
+  const ch = chosen();
+  $("[data-nights-note]").textContent = nights.length ? `${ch.length} af ${list.length} viste nætter valgt (${nights.length} i alt i projektet).` : "";
+  $("[data-range]").textContent = ch.length ? (ch.length === 1 ? nightLabel(ch[0].night) : `${nightLabel(ch[ch.length - 1].night)} – ${nightLabel(ch[0].night)}`) : "";
   totals.refresh();
 }
 
-$("[data-recs]").addEventListener("change", (e) => {
-  const tr = e.target.closest("[data-key]");
+// the totals component sums "recordings": one per night, starting at noon of its date, with the entries' offsets
+function asRecs() {
+  return chosen().slice().reverse().map((n) => {
+    const [y, m, d] = n.night.split("-").map(Number);
+    const start = new Date(y, m - 1, d, 12, 0, 0);
+    return { start, name: n.night, night: n.night, entries: n.entries.map((e) => ({ t: (e.at - start.getTime()) / 1000, sp: e.sp, calls: e.calls, birds: e.birds })) };
+  });
+}
+const totals = mountTotals($("[data-totals]"), asRecs, { byNight: true, nightLabel });
+
+projSel.addEventListener("change", () => { setActiveProject(projSel.value); selected = new Set(); store.set(SEL_KEY, null); load(); });
+$("[data-from]").addEventListener("change", (e) => { range.from = e.target.value; store.set(RANGE_KEY, range); render(); });
+$("[data-to]").addEventListener("change", (e) => { range.to = e.target.value; store.set(RANGE_KEY, range); render(); });
+$("[data-nights]").addEventListener("change", (e) => {
+  const tr = e.target.closest("[data-night]");
   if (!tr) return;
-  if (e.target.checked) selected.add(tr.dataset.key); else selected.delete(tr.dataset.key);
-  refresh();
+  if (e.target.checked) selected.add(tr.dataset.night); else selected.delete(tr.dataset.night);
+  render();
 });
-$("[data-recs]").addEventListener("click", (e) => {
+$("[data-nights]").addEventListener("click", async (e) => {
   if (!e.target.closest("[data-del]")) return;
-  const key = e.target.closest("[data-key]").dataset.key;
-  const r = recs.find((x) => x.key === key);
-  if (!confirm(`Slet optællingen for “${r ? r.name : key}”? Selve lydfilen røres ikke.`)) return;
-  localStorage.removeItem("nattraek.rec." + key);
-  syncQueue("rec", key, null);
-  store.set("nattraek.recs", store.get("nattraek.recs", []).filter((k) => k !== key));
-  selected.delete(key);
-  recs = loadRecs();
-  refresh();
+  const night = e.target.closest("[data-night]").dataset.night;
+  if (!confirm(`Slet alle indtastninger fra natten ${nightLabel(night)} i dette projekt? Lydfilerne røres ikke.`)) return;
+  await deleteNight(activeProject(), night);
+  selected.delete(night);
+  load();
 });
 $$("[data-sel]").forEach((b) => b.addEventListener("click", () => {
-  const how = b.dataset.sel;
-  if (how === "all") selected = new Set(recs.map((r) => r.key));
-  if (how === "none") selected = new Set();
-  if (how === "night" && recs.length) {
-    // the latest recording plus every recording that starts within 18 h before it ends (same night)
-    const last = recs[recs.length - 1];
-    const lastStart = new Date(last.start).getTime();
-    selected = new Set(recs.filter((r) => lastStart - new Date(r.start).getTime() < 18 * 3600e3).map((r) => r.key));
-  }
-  refresh();
+  const list = shown();
+  if (b.dataset.sel === "all") selected = new Set(list.map((n) => n.night));
+  if (b.dataset.sel === "none") selected = new Set();
+  if (b.dataset.sel === "last" && list.length) selected = new Set([list[0].night]);
+  render();
 }));
 
-window.addEventListener("storage", (e) => { if (e.key && e.key.startsWith("nattraek.rec")) { recs = loadRecs(); refresh(); } });
-window.addEventListener("nattraek:synced", () => { recs = loadRecs(); refresh(); });
+window.addEventListener("nattraek:synced", load);
+window.addEventListener("nattraek:project", load);
 startSync().catch(() => {});
-
-refresh();
+adoptOldRecordings().finally(load);

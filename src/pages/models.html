@@ -13,7 +13,6 @@
       <h1>Modeller og filtre</h1>
       <p>Vælg mellem BirdNET, Perch eller din egen model, og bestem hvilke fund du vil se: geofilter efter sted og årstid, nat, artslister, tærskler og meget mere. Modellerne gemmes i browseren og kører på din computer – lyden forlader den aldrig.</p>
     </div>
-    <span class="chip" data-gpu-chip><span class="dot"></span><span>…</span></span>
   </div>
 
   <h2 class="sec-h">1 · Modeller fra serveren</h2>
@@ -68,8 +67,8 @@
       <div class="card-b form-grid">
         <label>Tærskel for fund <b data-val="threshold"></b><input type="range" min="0.05" max="0.99" step="0.01" data-f="threshold"></label>
         <label>Følsomhed <b data-val="sensitivity"></b> <span class="muted small">(over 1 giver flere svage fund, under 1 færre)</span><input type="range" min="0.5" max="1.5" step="0.05" data-f="sensitivity"></label>
-        <label>Regler pr. art <span class="muted small">(én pr. linje: tærskel og/eller datointerval, fx “Rødvingedrossel = 0.3”, “Hjejle = 40 % ; 15/8-31/10” eller “Natravn ; 1/5-31/8”)</span>
-          <textarea class="input" rows="3" placeholder="Rødvingedrossel = 0.3&#10;Hjejle = 40 % ; 15/8-31/10&#10;Natravn ; 1/5-31/8" data-f="perSpecies"></textarea></label>
+        <label>Regler pr. art <span class="muted small">(én pr. linje: tærskel og/eller datointerval, fx “Vindrossel = 0.3”, “Hjejle = 40 % ; 15/8-31/10” eller “Natravn ; 1/5-31/8”)</span>
+          <textarea class="input" rows="3" placeholder="Vindrossel = 0.3&#10;Hjejle = 40 % ; 15/8-31/10&#10;Natravn ; 1/5-31/8" data-f="perSpecies"></textarea></label>
         <label class="check"><input type="checkbox" data-f="onlyBirds"> Kun fugle (skjul mennesker, hunde, motorer, støj, frøer, insekter …)</label>
         <label class="check"><input type="checkbox" data-f="topOnly"> Kun den bedste art i hvert lydstykke</label>
       </div>
