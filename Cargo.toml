@@ -21,7 +21,7 @@ tracing = { version = "0.1", features = ["log"] }
 sha2 = "0.10"
 hex = "0.4"
 tokio-util = "0.7"
-symphonia = { version = "0.5", default-features = false, features = ["wav", "flac", "mp3", "aac", "isomp4", "ogg", "vorbis", "pcm"] }
+symphonia = { version = "0.6", default-features = false, features = ["wav", "flac", "mp3", "aac", "isomp4", "ogg", "vorbis", "pcm"] }
 num_cpus = "1"
 # ring, not aws-lc (aws-lc needs cmake/NASM on Windows); ring is already in the tree via the updater
 ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
