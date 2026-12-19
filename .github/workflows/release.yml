@@ -119,7 +119,8 @@ jobs:
         shell: bash
         run: |
           mkdir -p out
-          find target/release/bundle -type f \( -name "*.exe" -o -name "*.msi" -o -name "*.deb" -o -name "*.rpm" -o -name "*.AppImage" -o -name "*.flatpak" -o -name "*.dmg" -o -name "*.tar.gz" -o -name "*.sig" \) -exec cp {} out/ \;
+          find target/release/bundle -type f \( -name "*.exe" -o -name "*.msi" -o -name "*.deb" -o -name "*.rpm" -o -name "*.AppImage" -o -name "*.flatpak" -o -name "*.dmg" -o -name "*.app.tar.gz" -o -name "*.sig" \) \
+            -not -path "*/appimage/tools/*" -not -name "linuxdeploy*" -exec cp {} out/ \;
           ls -la out
           # the installers must stay small (ADR-025): models and the CUDA runtime are fetched by the app
           for f in out/*; do s=$(wc -c < "$f"); if [ "$s" -gt 200000000 ]; then echo "::error::$f is $s bytes"; exit 1; fi; done
