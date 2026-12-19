@@ -45,7 +45,7 @@ log = "0.4"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net", "fs", "signal"] }
 axum = { version = "0.8", default-features = false, features = ["http1", "http2", "json", "query", "tokio", "ws", "macros", "original-uri"] }
 tower = "0.5"
-tower-http = { version = "0.6", features = ["fs", "compression-gzip", "compression-br", "trace", "limit", "timeout"] }
+tower-http = { version = "0.7", features = ["fs", "compression-gzip", "compression-br", "trace", "limit", "timeout"] }
 rusqlite = { version = "0.41", features = ["bundled"] }
 argon2 = "0.5"
 rand = "0.9"
