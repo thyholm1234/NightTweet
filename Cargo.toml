@@ -48,7 +48,7 @@ tower = "0.5"
 tower-http = { version = "0.6", features = ["fs", "compression-gzip", "compression-br", "trace", "limit", "timeout"] }
 rusqlite = { version = "0.41", features = ["bundled"] }
 argon2 = "0.5"
-rand = "0.9"
+rand = "0.10"
 png = "0.17"
 futures-util = "0.3"
 reqwest = { version = "0.12", default-features = false, features = ["json", "cookies", "stream"] }
