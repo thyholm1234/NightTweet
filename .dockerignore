@@ -1,0 +1,17 @@
+.git
+.github
+target
+node_modules
+dist
+.ort
+test-results
+playwright-report
+tests
+tools/convert/.venv
+tools/convert/cache
+src-tauri/target
+src-tauri/gen
+data
+*.md
+!README.md
+!THIRD_PARTY_NOTICES.md

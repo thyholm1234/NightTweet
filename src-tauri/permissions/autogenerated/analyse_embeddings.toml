@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-analyse-embeddings"
+description = "Enables the analyse_embeddings command without any pre-configured scope."
+commands.allow = ["analyse_embeddings"]
+
+[[permission]]
+identifier = "deny-analyse-embeddings"
+description = "Denies the analyse_embeddings command without any pre-configured scope."
+commands.deny = ["analyse_embeddings"]

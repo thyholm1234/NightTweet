@@ -1,0 +1,14 @@
+{
+  "id": "chirpity-nocmig-2024-12",
+  "family": "chirpity-nocmig",
+  "familyName": "Chirpity Nocmig",
+  "name": "Chirpity Nocmig (2024-12)",
+  "profile": "chirpity",
+  "version": "2024-12",
+  "default": false,
+  "description": "Chirpitys egen model til natlige trækkald – 431 klasser, 3 s lyd ved 24 kHz. Nyeste version.",
+  "source": "Chirpity (Mattk70/Chirpity-Electron)",
+  "licence": "CC BY-NC-SA 4.0 (kun ikke-kommerciel brug)",
+  "sampleRate": 24000,
+  "secs": 3
+}

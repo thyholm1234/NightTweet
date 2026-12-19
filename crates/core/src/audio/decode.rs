@@ -1,0 +1,204 @@
+//! Decoding any supported file to mono f32 blocks with constant memory.
+//!
+//! WAV goes through [`super::wav::WavReader`] (`dsp::pcm_to_mono`, bit-identical with the browser); FLAC, MP3, AAC/M4A
+//! and Ogg Vorbis through `symphonia`, packet by packet.
+
+use super::wav::WavReader;
+use crate::error::{Error, Result};
+use std::fs::File;
+use std::io::{BufReader, Read, Seek, SeekFrom};
+use std::path::Path;
+use symphonia::core::audio::SampleBuffer;
+use symphonia::core::codecs::{Decoder, DecoderOptions, CODEC_TYPE_NULL};
+use symphonia::core::formats::{FormatOptions, FormatReader};
+use symphonia::core::io::{MediaSourceStream, MediaSourceStreamOptions};
+use symphonia::core::meta::MetadataOptions;
+use symphonia::core::probe::Hint;
+
+/// Largest file the engine opens (guard against nonsense headers): 64 GB.
+pub const MAX_FILE_BYTES: u64 = 64 << 30;
+
+pub trait AudioSource: Send {
+    fn sample_rate(&self) -> u32;
+    /// Duration in seconds, if the container says so.
+    fn duration(&self) -> Option<f64>;
+    /// Next block of mono samples (at most about `max` frames); empty at the end.
+    fn read_mono(&mut self, max: usize) -> Result<Vec<f32>>;
+    /// Skip to `seconds` from the start (approximate for compressed formats).
+    fn seek(&mut self, seconds: f64) -> Result<()>;
+}
+
+/// Opens `path` by its content (the extension is only a hint).
+pub fn open(path: &Path) -> Result<Box<dyn AudioSource>> {
+    let meta = std::fs::metadata(path).map_err(Error::io(path))?;
+    if meta.len() > MAX_FILE_BYTES {
+        return Err(Error::UnsupportedFormat("filen er for stor".into()));
+    }
+    let mut f = File::open(path).map_err(Error::io(path))?;
+    let mut head = [0u8; 12];
+    let n = f.read(&mut head).map_err(Error::io(path))?;
+    f.seek(SeekFrom::Start(0)).map_err(Error::io(path))?;
+    if n == 12 && &head[0..4] == b"RIFF" && &head[8..12] == b"WAVE" {
+        if let Ok(w) = WavReader::new(BufReader::with_capacity(1 << 20, f)) {
+            return Ok(Box::new(Wav { r: w, base: 0 }));
+        }
+        // WAV variants our reader does not take (ADPCM, A-law …) go to symphonia
+        f = File::open(path).map_err(Error::io(path))?;
+    }
+    let hint = {
+        let mut h = Hint::new();
+        if let Some(e) = path.extension().and_then(|e| e.to_str()) {
+            h.with_extension(e);
+        }
+        h
+    };
+    Symphonia::open(f, hint)
+}
+
+struct Wav {
+    r: WavReader<BufReader<File>>,
+    base: u64,
+}
+
+impl AudioSource for Wav {
+    fn sample_rate(&self) -> u32 {
+        self.r.format.sample_rate
+    }
+    fn duration(&self) -> Option<f64> {
+        Some(self.r.format.duration())
+    }
+    fn read_mono(&mut self, max: usize) -> Result<Vec<f32>> {
+        self.r.read_mono(max)
+    }
+    fn seek(&mut self, seconds: f64) -> Result<()> {
+        let frame = (seconds.max(0.0) * self.r.format.sample_rate as f64) as u64;
+        self.r.seek_frame(frame)?;
+        self.base = frame;
+        Ok(())
+    }
+}
+
+struct Symphonia {
+    format: Box<dyn FormatReader>,
+    decoder: Box<dyn Decoder>,
+    track: u32,
+    rate: u32,
+    frames: Option<u64>,
+    pending: Vec<f32>,
+    done: bool,
+}
+
+impl Symphonia {
+    fn open(f: File, hint: Hint) -> Result<Box<dyn AudioSource>> {
+        let unsupported = |e: symphonia::core::errors::Error| Error::UnsupportedFormat(e.to_string());
+        let mss = MediaSourceStream::new(Box::new(f), MediaSourceStreamOptions::default());
+        let probed = symphonia::default::get_probe()
+            .format(&hint, mss, &FormatOptions::default(), &MetadataOptions::default())
+            .map_err(unsupported)?;
+        let format = probed.format;
+        let track = format
+            .tracks()
+            .iter()
+            .find(|t| t.codec_params.codec != CODEC_TYPE_NULL)
+            .ok_or_else(|| Error::UnsupportedFormat("ingen lydspor".into()))?;
+        let rate = track
+            .codec_params
+            .sample_rate
+            .ok_or_else(|| Error::UnsupportedFormat("ukendt samplerate".into()))?;
+        let decoder = symphonia::default::get_codecs()
+            .make(&track.codec_params, &DecoderOptions::default())
+            .map_err(unsupported)?;
+        Ok(Box::new(Symphonia {
+            track: track.id,
+            rate,
+            frames: track.codec_params.n_frames,
+            format,
+            decoder,
+            pending: Vec::new(),
+            done: false,
+        }))
+    }
+
+    fn next_packet(&mut self) -> Result<bool> {
+        use symphonia::core::errors::Error as E;
+        loop {
+            let packet = match self.format.next_packet() {
+                Ok(p) => p,
+                Err(E::IoError(e)) if e.kind() == std::io::ErrorKind::UnexpectedEof => return Ok(false),
+                Err(E::ResetRequired) => return Ok(false),
+                Err(e) => return Err(Error::UnsupportedFormat(e.to_string())),
+            };
+            if packet.track_id() != self.track {
+                continue;
+            }
+            match self.decoder.decode(&packet) {
+                Ok(buf) => {
+                    let spec = *buf.spec();
+                    let ch = spec.channels.count().max(1);
+                    let mut sb = SampleBuffer::<f32>::new(buf.capacity() as u64, spec);
+                    sb.copy_interleaved_ref(buf);
+                    let inv = 1.0 / ch as f32;
+                    for frame in sb.samples().chunks_exact(ch) {
+                        self.pending.push(frame.iter().sum::<f32>() * inv);
+                    }
+                    return Ok(true);
+                }
+                // a damaged packet is skipped, like browsers do
+                Err(E::DecodeError(e)) => {
+                    tracing::debug!("skipping damaged packet: {e}");
+                    continue;
+                }
+                Err(e) => return Err(Error::UnsupportedFormat(e.to_string())),
+            }
+        }
+    }
+}
+
+impl AudioSource for Symphonia {
+    fn sample_rate(&self) -> u32 {
+        self.rate
+    }
+    fn duration(&self) -> Option<f64> {
+        self.frames.map(|f| f as f64 / self.rate as f64)
+    }
+    fn read_mono(&mut self, max: usize) -> Result<Vec<f32>> {
+        while !self.done && self.pending.len() < max {
+            if !self.next_packet()? {
+                self.done = true;
+            }
+        }
+        let n = self.pending.len().min(max);
+        Ok(self.pending.drain(..n).collect())
+    }
+    fn seek(&mut self, seconds: f64) -> Result<()> {
+        use symphonia::core::formats::{SeekMode, SeekTo};
+        use symphonia::core::units::Time;
+        if seconds <= 0.0 {
+            return Ok(());
+        }
+        let to = self
+            .format
+            .seek(
+                SeekMode::Accurate,
+                SeekTo::Time {
+                    time: Time::from(seconds),
+                    track_id: Some(self.track),
+                },
+            )
+            .map_err(|e| Error::UnsupportedFormat(e.to_string()))?;
+        self.decoder.reset();
+        self.pending.clear();
+        self.done = false;
+        // the format seeks to a packet boundary at or before the target: drop the frames in between
+        let mut skip = to.required_ts.saturating_sub(to.actual_ts) as usize;
+        while skip > 0 {
+            if self.pending.is_empty() && !self.next_packet()? {
+                break;
+            }
+            let n = skip.min(self.pending.len());
+            self.pending.drain(..n);
+            skip -= n;
+        }
+        Ok(())
+    }
+}

@@ -1,0 +1,15 @@
+{
+  "id": "nighthawk-v0.3.1",
+  "family": "nighthawk",
+  "familyName": "Nighthawk",
+  "name": "Nighthawk 0.3.1",
+  "profile": "nighthawk",
+  "version": "0.3.1",
+  "default": false,
+  "description": "Natlige trækkald fra Nord- og Sydamerika – 130 arter, 1 s lyd ved 22 kHz. Kalibrerede sandsynligheder, som i Nighthawk selv.",
+  "source": "Nighthawk (Van Doren, Farnsworth, Stone, Osterhaus, Drucker & Van Horn), github.com/bmvandoren/Nighthawk",
+  "licence": "CC BY-NC 4.0 (kun ikke-kommerciel brug)",
+  "sampleRate": 22050,
+  "secs": 1,
+  "threshold": 0.8
+}

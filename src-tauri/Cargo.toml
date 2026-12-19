@@ -1,0 +1,52 @@
+[package]
+name = "nattraek-desktop"
+description = "Nattræk som skrivebordsprogram: samme web-app plus en native modelmotor"
+version.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "nattraek_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "nattraek-desktop"
+path = "src/main.rs"
+
+[features]
+# Same names as nattraek-core: GPU execution providers in this build.
+cuda = ["nattraek-core/cuda"]
+tensorrt = ["nattraek-core/tensorrt"]
+directml = ["nattraek-core/directml"]
+coreml = ["nattraek-core/coreml"]
+openvino = ["nattraek-core/openvino"]
+# Release builds only: in-app updates (needs the signing key and endpoint from tauri.release.conf.json, see docs/release.md)
+updater = ["dep:tauri-plugin-updater"]
+migraphx = ["nattraek-core/migraphx"]
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+nattraek-core.workspace = true
+nattraek-server.workspace = true
+tokio.workspace = true
+qrcode.workspace = true
+tauri.workspace = true
+tauri-plugin-dialog.workspace = true
+tauri-plugin-single-instance.workspace = true
+tauri-plugin-window-state.workspace = true
+tauri-plugin-opener.workspace = true
+tauri-plugin-log.workspace = true
+tauri-plugin-notification.workspace = true
+tauri-plugin-updater = { workspace = true, optional = true }
+log.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true

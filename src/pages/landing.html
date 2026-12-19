@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="da">
+<head>
+<title>Nattræk – natoptagelser af trækfugle, direkte i browseren</title>
+{{meta}}
+<script type="module" src="/assets/js/landing.js"></script>
+</head>
+<body>
+<div class="night">
+  <div class="stars" aria-hidden="true"></div>
+  <header class="land-top">
+    <a class="brand" href="/"><span class="logo">{{logo}}</span>Nattræk</a>
+    <nav aria-label="Hovedmenu">
+      <a href="/app/">Analyse</a>
+      <a href="/features/copilot/">Modeller</a>
+      <a href="/features/actions/">Optælling</a>
+      <a href="/platform/">System</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="land-hero">
+      <div>
+        <p class="eyebrow"><b>Ny</b> Kører i browseren – ingen installation</p>
+        <h1>Gå nattens træk igennem <span>på dit eget grafikkort</span></h1>
+        <p class="lead">Åbn en hel nats optagelse, se den som flere rækker spektrogrammer oven på hinanden, og tast fuglene ind, mens du lytter. Nattræk giver dig totalen for natten, før og efter midnat, og timetal klar til Trektellen.</p>
+        <ul class="ticks">
+          <li>Spektrogrammer beregnes af en lydmotor skrevet i Rust (WebAssembly) på alle processorkerner og tegnes af grafikkortet – Intel, NVIDIA eller AMD</li>
+          <li>Fx tre rækker á 20 sekunder ad gangen, med modul til manuel indtastning i højre side</li>
+          <li>Hver indtastning gemmes med tidspunktet i lydfilen – starttiden kan overstyre metadata</li>
+          <li>Hent alternative modeller ind med et træk – de kører på grafikkortet</li>
+        </ul>
+        <div class="hw-strip" aria-label="Din computer">
+          <span class="chip" data-gpu-chip><span class="dot"></span><span>Grafikkort …</span></span>
+          <span class="chip" data-cores>processorkerner …</span>
+          <span class="chip" data-simd>WebAssembly …</span>
+          <span class="chip" data-mem>hukommelse …</span>
+        </div>
+      </div>
+      <div>
+        <div class="notice ok" hidden data-signed-in style="margin-bottom:12px">Du er logget ind som <b data-signed-in-name></b>. <a href="/app/">Åbn analysen →</a></div>
+        {{authcard}}
+      </div>
+    </section>
+
+    <section class="preview" aria-label="Sådan ser det ud">
+      <div class="preview-frame">
+        <div class="pf-bar"><i></i><i></i><i></i><span style="margin-left:8px">demo_nat_20261014_182100.wav · 3 rækker á 20 s</span><span style="margin-left:auto" data-preview-tag>Tegner …</span></div>
+        <div class="pf-body">
+          <div class="pf-rows" data-preview-rows>
+            <canvas aria-label="Spektrogram 20:28:00–20:28:20"></canvas>
+            <canvas aria-label="Spektrogram 20:28:20–20:28:40"></canvas>
+            <canvas aria-label="Spektrogram 20:28:40–20:29:00"></canvas>
+          </div>
+          <div class="pf-side">
+            <p style="margin:0 0 8px"><b>Indtastning</b> · markør 20:28:31</p>
+            <div class="pf-entry"><span>20:28:04</span><span>Rødvingedrossel</span><span>3 k · 2 f</span></div>
+            <div class="pf-entry"><span>20:28:19</span><span>Sangdrossel</span><span>1 k</span></div>
+            <div class="pf-entry"><span>20:28:31</span><span>Vandrikse</span><span>2 k · 1 f</span></div>
+            <p style="margin:12px 0 0">Før midnat <b>146</b> · efter midnat <b>68</b> · hele natten <b>214</b></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="features" aria-label="Funktioner">
+      <article class="card feature"><div class="ic"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v8H2zm1.5 1.5v5h9v-5zM5 12.5h6V14H5z"/></svg></div><h3>Hele computerens kræfter</h3><p>Lydmotoren kører parallelt på alle kerner, og grafikkortet tegner og kører modellerne. Se din egen hardware under System.</p></article>
+      <article class="card feature"><div class="ic"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0l6.5 3.75v8.5L8 16l-6.5-3.75v-8.5zm0 1.73L3 4.62v6.76l5 2.89 5-2.89V4.62z"/></svg></div><h3>Dine egne modeller</h3><p>Træk en TensorFlow.js-model (model.json, vægtfiler og labels) ind – den gemmes i browseren og kan bruges med det samme.</p></article>
+      <article class="card feature"><div class="ic"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.75 13.5h12.5a.75.75 0 0 1 0 1.5H1.75A.75.75 0 0 1 1 14.25V1.75a.75.75 0 0 1 1.5 0V13.5M4 8h2v4H4zm3.5-3h2v7h-2zM11 6h2v6h-2z"/></svg></div><h3>Timetal til Trektellen</h3><p>Totaler for hele natten, før og efter midnat og pr. klokketime – som CSV eller klar til at taste ind.</p></article>
+    </section>
+  </main>
+  {{foot}}
+</div>
+</body>
+</html>

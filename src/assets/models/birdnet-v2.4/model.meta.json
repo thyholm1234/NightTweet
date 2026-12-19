@@ -1,0 +1,12 @@
+{
+  "id": "birdnet-v2.4",
+  "name": "BirdNET V2.4 (TF.js)",
+  "profile": "birdnet",
+  "version": "2.4",
+  "default": true,
+  "description": "BirdNET GLOBAL 6K V2.4 – 6.522 arter, 3 s lyd ved 48 kHz.",
+  "source": "Cornell Lab of Ornithology / TU Chemnitz, TF.js-udgave fra Chirpity",
+  "licence": "CC BY-NC-SA 4.0 (kun ikke-kommerciel brug)",
+  "family": "birdnet",
+  "familyName": "BirdNET"
+}

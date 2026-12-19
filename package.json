@@ -1,0 +1,18 @@
+{
+  "name": "nattraek-web",
+  "version": "2.0.0-alpha.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "description": "Nattræk – browser-based review of night recordings of migrating birds.",
+  "type": "module",
+  "scripts": {
+    "build": "python3 build.py",
+    "test:e2e": "playwright test",
+    "lint": "eslint src/assets/js tests tools/dsp-vectors",
+    "format:check": "prettier --check \"tests/**/*.{js,mjs}\" \"tools/**/*.mjs\""
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@tensorflow/tfjs-node": "^4.22.0"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "chirpity-nocmig-2023-05",
+  "family": "chirpity-nocmig",
+  "familyName": "Chirpity Nocmig",
+  "name": "Chirpity Nocmig (2023-05)",
+  "profile": "chirpity",
+  "version": "2023-05",
+  "description": "Ældre version med 408 klasser (inkl. støjklasser som vind og bølger).",
+  "source": "Chirpity (Mattk70/Chirpity-Electron)",
+  "licence": "CC BY-NC-SA 4.0 (kun ikke-kommerciel brug)",
+  "sampleRate": 24000,
+  "secs": 3
+}

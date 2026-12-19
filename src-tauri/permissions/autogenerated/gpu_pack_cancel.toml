@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-gpu-pack-cancel"
+description = "Enables the gpu_pack_cancel command without any pre-configured scope."
+commands.allow = ["gpu_pack_cancel"]
+
+[[permission]]
+identifier = "deny-gpu-pack-cancel"
+description = "Denies the gpu_pack_cancel command without any pre-configured scope."
+commands.deny = ["gpu_pack_cancel"]

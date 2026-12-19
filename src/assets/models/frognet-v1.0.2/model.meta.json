@@ -1,0 +1,15 @@
+{
+  "id": "frognet-v1.0.2",
+  "family": "frognet",
+  "familyName": "FrogNET",
+  "name": "FrogNET 1.0.2",
+  "profile": "birdnet",
+  "version": "1.0.2",
+  "default": false,
+  "description": "BirdNET V2.4 udvidet med 24 europæiske padder (frøer og tudser) og ekstra klasser for fugle, der lyder som frøer – 6.548 klasser, 3 s lyd ved 48 kHz.",
+  "source": "FrogNET fra Chirpity (chirpity.net), bygget på BirdNET V2.4 (Cornell Lab of Ornithology / TU Chemnitz)",
+  "licence": "CC BY-NC-SA 4.0 (kun ikke-kommerciel brug)",
+  "companions": [
+    "birdnet-geo-v2.4"
+  ]
+}

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-files-forget"
+description = "Enables the files_forget command without any pre-configured scope."
+commands.allow = ["files_forget"]
+
+[[permission]]
+identifier = "deny-files-forget"
+description = "Denies the files_forget command without any pre-configured scope."
+commands.deny = ["files_forget"]

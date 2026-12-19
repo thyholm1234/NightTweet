@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="da">
+<head>
+<title>Analyse · Nattræk</title>
+{{meta}}
+<script type="module" src="/assets/js/app.js"></script>
+</head>
+<body class="page-app">
+{{topbar}}
+
+<div class="app-tools" role="toolbar" aria-label="Værktøjer">
+  <div class="tool-group proj">
+    <label>Projekt <select class="select" data-project aria-describedby="proj-help"></select></label>
+    <button class="btn btn-sm" type="button" data-project-new title="Opret et nyt projekt">+ Nyt</button>
+    <button class="btn btn-sm" type="button" data-project-rename title="Omdøb projektet">Omdøb</button>
+    <span class="sr-only" id="proj-help">Indtastninger gemmes i din egen database pr. nat under det valgte projekt.</span>
+  </div>
+  <span class="sep" aria-hidden="true"></span>
+  <div class="tool-group">
+    <label class="btn btn-primary btn-sm" for="file-in" title="Vælg én eller flere lydfiler"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.75 1h4.5l1.5 2h6.5c.41 0 .75.34.75.75v9.5a.75.75 0 0 1-.75.75H1.75a.75.75 0 0 1-.75-.75V1.75c0-.41.34-.75.75-.75M2.5 4.5v8h11v-8z"/></svg>Åbn lydfiler</label>
+    <input id="file-in" type="file" multiple accept="audio/*,.wav,.flac,.mp3,.ogg,.opus,.m4a,.aac" hidden data-file-in>
+    <button class="btn btn-sm" type="button" data-demo>Demo-nat</button>
+  </div>
+  <span class="sep" aria-hidden="true"></span>
+  <div class="tool-group">
+    <label>Rækker <select class="select" data-set="rows"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
+    <label>á <select class="select" data-set="secs"><option value="5">5 s</option><option value="10">10 s</option><option value="15">15 s</option><option value="20" selected>20 s</option><option value="30">30 s</option><option value="60">60 s</option></select></label>
+  </div>
+  <span class="sep" aria-hidden="true"></span>
+  <div class="tool-group">
+    <label>Farver <select class="select" data-set="cmap"></select></label>
+    <label>Lys <input type="range" min="-0.4" max="0.4" step="0.01" value="0" data-set="gain"></label>
+    <label>Kontrast <input type="range" min="0.6" max="3" step="0.05" value="1.3" data-set="contrast"></label>
+    <label>Støjfilter <input type="range" min="0" max="1" step="0.05" value="0.6" data-set="denoise"></label>
+  </div>
+  <span class="sep" aria-hidden="true"></span>
+  <fieldset class="tool-group freq">
+    <legend>Frekvensafskæring</legend>
+    <label>Fra <input class="input mono" type="number" min="0" max="23900" step="100" inputmode="numeric" data-set="fmin" aria-describedby="freq-help"> Hz</label>
+    <label>Til <input class="input mono" type="number" min="200" max="24000" step="100" inputmode="numeric" data-set="fmax" aria-describedby="freq-help"> Hz</label>
+    <label class="sr-only" for="freq-preset">Forvalg af frekvensområde</label>
+    <select class="select" id="freq-preset" data-freq-preset aria-label="Forvalg af frekvensområde">
+      <option value="">Forvalg …</option>
+      <option value="0-24000">Alt (0–24 kHz)</option>
+      <option value="0-12000">Almindelig (0–12 kHz)</option>
+      <option value="0-4000">Lave kald (0–4 kHz)</option>
+      <option value="4000-12000">Høje kald (4–12 kHz)</option>
+      <option value="5000-10000">Drosler og tsiip (5–10 kHz)</option>
+    </select>
+    <label class="check" title="Båndfilteret bruges også, når du afspiller og eksporterer"><input type="checkbox" data-set="bandAudio"> Filtrér også lyden</label>
+    <span class="sr-only" id="freq-help">Spektrogrammet viser kun frekvenserne mellem de to værdier. Hvis Filtrér også lyden er slået til, afspilles og eksporteres kun dette område.</span>
+  </fieldset>
+  <label class="tool-group fftl">FFT <select class="select" data-set="fft"><option>256</option><option>512</option><option selected>1024</option><option>2048</option></select></label>
+  <span class="sep" aria-hidden="true"></span>
+  <div class="tool-group thr">
+    <label for="thr-in">Sikkerhed ≥ <output data-thr-out for="thr-in">50 %</output></label>
+    <input id="thr-in" type="range" min="0" max="99" step="1" value="50" data-thr aria-describedby="thr-help">
+    <span class="sr-only" id="thr-help">Viser kun fund hvor modellen er mindst så sikker. Ikke-fugle vises aldrig.</span>
+  </div>
+  <span class="sep" aria-hidden="true"></span>
+  <details class="tool-group kinds" data-kinds>
+    <summary class="btn btn-sm" aria-label="Lydtyper der vises">Lydtype: <span>Fugle</span></summary>
+    <div class="kinds-list" role="group" aria-label="Vis disse lydtyper"></div>
+  </details>
+  <span class="sep" aria-hidden="true"></span>
+  <details class="tool-group kinds" data-models-sel>
+    <summary class="btn btn-sm" aria-label="Modeller der bruges ved analysen">Modeller: <span>–</span></summary>
+    <div class="kinds-list" role="group" aria-label="Vælg en eller flere modeller – fundene samles i én liste"></div>
+  </details>
+  <div class="tool-group">
+    <button class="btn btn-sm btn-teal" type="button" data-analyse><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0l6.5 3.75v8.5L8 16l-6.5-3.75v-8.5zm0 1.73L3 4.62v6.76l5 2.89 5-2.89V4.62z"/></svg><span>Find fugle med model</span></button>
+    <button class="btn btn-sm" type="button" data-play aria-label="Afspil fra markøren (mellemrum)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg><span>Afspil</span></button>
+  </div>
+</div>
+
+<section class="sel-bar" data-sel-bar hidden aria-label="Markering">
+  <b class="sel-title">Markering</b>
+  <span class="sel-clock mono" data-sel-clock aria-live="polite"></span>
+  <label>Fra <input class="input mono" type="number" step="0.01" min="0" data-sel-f="t0" aria-label="Markeringens start i sekunder fra filens begyndelse"> s</label>
+  <label>til <input class="input mono" type="number" step="0.01" min="0" data-sel-f="t1" aria-label="Markeringens slut i sekunder fra filens begyndelse"> s</label>
+  <label>Lav <input class="input mono" type="number" step="50" min="0" data-sel-f="f0" aria-label="Markeringens laveste frekvens i Hz"> Hz</label>
+  <label>høj <input class="input mono" type="number" step="50" min="50" data-sel-f="f1" aria-label="Markeringens højeste frekvens i Hz"> Hz</label>
+  <span class="sel-to" role="group" aria-label="Send markeringen til indtastning">
+    <label>Art <input class="input sel-sp" list="species-list" placeholder="art" data-sel-sp aria-label="Art til indtastning"></label>
+    <label>Kald <input class="input sel-n" type="number" min="1" value="1" inputmode="numeric" data-sel-calls aria-label="Antal kald"></label>
+    <label>Fugle <input class="input sel-n" type="number" min="0" placeholder="–" inputmode="numeric" data-sel-birds aria-label="Antal fugle (estimat)"></label>
+    <button class="btn btn-sm btn-teal" type="button" data-sel-to>Til indtastning</button>
+    <button class="btn btn-sm" type="button" data-sel-save>Gem direkte</button>
+    <button class="btn btn-sm" type="button" data-sel-sim title="Find lignende lyde i optagelsen (S)">Find lignende</button>
+    <button class="btn btn-sm" type="button" data-sel-train title="Føj markeringen med den valgte art til din egen model (T)">Til træning</button>
+  </span>
+  <span class="sel-actions">
+    <button class="btn btn-sm" type="button" data-sel-play>Afspil</button>
+    <button class="btn btn-sm btn-primary" type="button" data-sel-open>Analysér …</button>
+    <button class="btn btn-sm" type="button" data-sel-wav>Gem lyd (.wav)</button>
+    <button class="btn btn-sm" type="button" data-sel-clear>Ryd <kbd>Esc</kbd></button>
+  </span>
+</section>
+
+<section class="files" data-files hidden aria-label="Åbnede lydfiler">
+  <div class="files-h">
+    <b data-files-title>Filer</b>
+    <button class="btn btn-sm" type="button" data-file-prev aria-label="Forrige fil">‹ Forrige</button>
+    <button class="btn btn-sm" type="button" data-file-next aria-label="Næste fil">Næste ›</button>
+    <button class="btn btn-sm btn-teal" type="button" data-analyse-all>Find fugle i alle filer</button>
+    <button class="btn btn-sm" type="button" data-files-clear>Luk listen</button>
+  </div>
+  <ol class="files-list" data-files-list></ol>
+</section>
+
+<div class="file-meta" data-file-meta>
+  <span class="fname" data-fname>Ingen optagelse åbnet</span>
+  <span data-finfo></span>
+  <span class="start">Start
+    <input class="input mono" type="datetime-local" step="1" data-start aria-label="Optagelsens starttidspunkt">
+    <span class="src-tag" data-start-src>–</span>
+    <button class="btn btn-sm btn-ghost" type="button" data-start-reset hidden>Brug metadata</button>
+  </span>
+</div>
+
+<main class="app-main" id="main">
+  <h1 class="sr-only">Analyse af natoptagelse</h1>
+  <section class="spec-area" aria-label="Spektrogrammer">
+    <div class="rows-scroll" data-rows-scroll>
+      <div class="empty-state" data-empty>
+        <h2>Åbn en natoptagelse</h2>
+        <p>Træk en lydfil hertil – fx en hel nat fra tusmørke til tusmørke. WAV-filer læses bid for bid direkte fra disken, så de kan være mange timer lange.</p>
+        <div class="drop" data-drop>
+          <strong>Slip lydfilen her</strong>
+          <div class="btn-row">
+            <label class="btn btn-primary" for="file-in">Vælg lydfil</label>
+            <button class="btn" type="button" data-demo>Prøv med demo-nat</button>
+          </div>
+        </div>
+      </div>
+      <div class="rows" data-rows hidden></div>
+    </div>
+    <div class="navbar" data-navbar hidden>
+      <button class="btn btn-sm btn-icon" type="button" data-prev aria-label="Forrige side (←)">◀</button>
+      <button class="btn btn-sm btn-icon" type="button" data-next aria-label="Næste side (→)">▶</button>
+      <input type="range" min="0" max="0" value="0" step="1" data-page aria-label="Position i optagelsen">
+      <span class="pos" data-pos></span>
+      <input class="input mono" type="time" step="1" style="width:120px;height:28px" data-goto aria-label="Gå til klokkeslæt">
+    </div>
+    <section class="bottom" aria-label="Fund og totaler">
+      <div class="tabs" role="tablist">
+        <button class="tab" type="button" role="tab" aria-selected="true" data-tab="det">Fund fra model <span class="muted" data-det-count></span></button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-tab="tot">Nattens total</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-tab="stat">Statistik</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-tab="sim">Lignende lyde <span class="muted" data-sim-count></span></button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-tab="cust">Egen model</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-tab="keys">Genveje</button>
+        <div class="tabs-r">
+          <div class="progress" style="width:140px" hidden data-prog><i></i></div>
+          <span class="small muted" data-prog-text></span>
+          <button class="btn btn-sm btn-danger" type="button" hidden data-cancel>Stop</button>
+        </div>
+      </div>
+      <div class="tabpanel" role="tabpanel" data-panel="det">
+        <p class="pad muted" data-det-hidden aria-live="polite" style="margin:0 0 4px"></p>
+        <div class="pad muted" data-det-empty>Ingen fund endnu. Hent en model under <a href="/features/copilot/">Modeller</a> og tryk <b>Find fugle med model</b> – eller gå optagelsen igennem og tast selv ind til højre.</div>
+        <div class="pad det-export" data-det-export hidden>
+          <span class="muted" id="exp-l">Gem de viste fund som</span>
+          <span role="group" aria-labelledby="exp-l">
+            <button class="btn btn-sm" type="button" data-export="csv">CSV</button>
+            <button class="btn btn-sm" type="button" data-export="raven">Raven</button>
+            <button class="btn btn-sm" type="button" data-export="audacity">Audacity</button>
+          <button class="btn btn-sm" type="button" data-export="ebird" title="eBird Record Format: én linje pr. art, til import i eBird">eBird</button>
+          </span>
+        </div>
+        <div class="pad det-focus" data-det-focus-box hidden>
+          <label>Vis i spektrogrammet <select class="select" data-det-focus><option value="">Alle fund</option></select></label>
+        </div>
+        <table class="tbl" data-det-table hidden>
+          <thead><tr><th>Tid</th><th>Art</th><th>Sikkerhed</th><th data-col-model hidden>Model</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="tabpanel pad" role="tabpanel" data-panel="tot" hidden></div>
+      <div class="tabpanel pad" role="tabpanel" data-panel="stat" hidden aria-live="polite"></div>
+      <div class="tabpanel pad" role="tabpanel" data-panel="sim" hidden aria-live="polite"></div>
+      <div class="tabpanel pad" role="tabpanel" data-panel="cust" hidden aria-live="polite"></div>
+      <div class="tabpanel pad" role="tabpanel" data-panel="keys" hidden></div>
+    </section>
+  </section>
+
+  <aside class="entry" aria-label="Manuel indtastning">
+    <div class="entry-h">
+      <h2>Indtastning <span class="chip" data-engine-chip><span class="dot"></span><span>Motor …</span></span></h2>
+      <div class="clock" aria-live="polite"><span class="wall" data-wall>--:--:--</span><span class="off" data-off>i filen 0:00:00.0</span></div>
+    </div>
+    <form class="entry-form" data-entry-form autocomplete="off">
+      <label class="field"><span>Art</span><input class="input" list="species-list" placeholder="fx Rødvingedrossel" data-sp required></label>
+      <datalist id="species-list" data-species-list></datalist>
+      <div class="recent" data-recent></div>
+      <div class="two">
+        <label class="field"><span>Antal kald</span>
+          <span class="counter"><button type="button" data-step="calls:-1" aria-label="Færre kald">−</button><input class="input" type="number" min="1" value="1" inputmode="numeric" aria-label="Antal kald" data-calls><button type="button" data-step="calls:1" aria-label="Flere kald">+</button></span>
+        </label>
+        <label class="field"><span>Fugle (estimat)</span>
+          <span class="counter"><button type="button" data-step="birds:-1" aria-label="Færre fugle">−</button><input class="input" type="number" min="0" placeholder="–" inputmode="numeric" aria-label="Antal fugle (estimat)" data-birds><button type="button" data-step="birds:1" aria-label="Flere fugle">+</button></span>
+        </label>
+      </div>
+      <label class="field"><span>Note</span><input class="input" placeholder="valgfri" data-note></label>
+      <div class="save-row"><button class="btn btn-primary" type="submit" data-save>Gem ved markøren <kbd>Enter</kbd></button></div>
+    </form>
+    <div class="entry-list" data-entry-list>
+      <div class="entry-list-h"><span>Indtastninger i denne optagelse</span><button class="btn btn-sm" type="button" data-open-totals>Total</button></div>
+      <div data-entries></div>
+    </div>
+    <div class="entry-foot">
+      <div><b data-sum-n>0</b><span>indtastninger</span></div>
+      <div><b data-sum-calls>0</b><span>kald</span></div>
+      <div><b data-sum-birds>0</b><span>fugle</span></div>
+    </div>
+  </aside>
+</main>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "id": "birdnet-geo-v2.4",
+  "family": "birdnet-geo",
+  "familyName": "BirdNET geomodel",
+  "name": "BirdNET geomodel V2.4",
+  "kind": "geo",
+  "profile": "birdnet",
+  "version": "2.4",
+  "companionOf": "birdnet-v2.4",
+  "description": "Forventede arter for sted og uge (bruges af geofilteret). Hentes automatisk sammen med BirdNET.",
+  "source": "BirdNET-Analyzer (Cornell Lab of Ornithology / TU Chemnitz)",
+  "licence": "CC BY-NC-SA 4.0 (kun ikke-kommerciel brug)"
+}

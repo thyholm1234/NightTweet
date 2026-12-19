@@ -1,0 +1,22 @@
+<div class="auth-card" data-auth>
+  <div class="logo-big">{{logo}}</div>
+  <h2 data-auth-title>Log ind på Nattræk</h2>
+  <p class="sub" data-auth-sub>Dine optællinger og modeller gemmes på din profil.</p>
+  <div class="notice auth-msg" role="status" hidden data-auth-msg></div>
+  <form data-auth-form novalidate>
+    <label class="field" data-signup-only hidden><span>Navn</span><input class="input" name="name" autocomplete="name" data-auth-name></label>
+    <label class="field"><span data-login-label>E-mail eller brugernavn</span><input class="input" name="login" autocomplete="username" data-auth-login></label>
+    <div class="field">
+      <div class="auth-row"><span class="muted small" style="font-weight:600">Adgangskode</span><button type="button" class="link-btn" data-forgot>Glemt adgangskode?</button></div>
+      <input class="input" style="margin-top:4px" type="password" name="password" autocomplete="current-password" aria-label="Adgangskode" data-auth-pw>
+    </div>
+    <button class="btn btn-primary btn-lg btn-block" type="submit" data-auth-submit>Log ind</button>
+  </form>
+  <div class="or">eller</div>
+  <div class="auth-alt">
+    <button class="btn btn-block" type="button" data-guest>Fortsæt som gæst</button>
+    <button class="btn btn-block btn-ghost" type="button" data-passkey>Log ind med adgangsnøgle</button>
+  </div>
+  <p class="auth-foot" data-to-signup-line>Ny her? <button class="link-btn" type="button" data-to-signup>Opret en konto</button></p>
+  <p class="auth-foot" data-to-signin-line hidden>Har du en konto? <button class="link-btn" type="button" data-to-signin>Log ind</button></p>
+</div>

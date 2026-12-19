@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-model-install-cancel"
+description = "Enables the model_install_cancel command without any pre-configured scope."
+commands.allow = ["model_install_cancel"]
+
+[[permission]]
+identifier = "deny-model-install-cancel"
+description = "Denies the model_install_cancel command without any pre-configured scope."
+commands.deny = ["model_install_cancel"]

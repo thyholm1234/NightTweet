@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-files-startup"
+description = "Enables the files_startup command without any pre-configured scope."
+commands.allow = ["files_startup"]
+
+[[permission]]
+identifier = "deny-files-startup"
+description = "Denies the files_startup command without any pre-configured scope."
+commands.deny = ["files_startup"]

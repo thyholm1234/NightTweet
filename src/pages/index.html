@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="da">
+<head>
+<title>Nattræk – gennemgå natoptagelser af trækfugle i browseren</title>
+{{head}}
+</head>
+<body class="page-home">
+{{header}}
+<main id="main">
+  <header class="repo-head" aria-labelledby="rn-h">
+    <h2 id="rn-h" class="sr-only">Navigation</h2>
+    <nav class="repo-crumbs" aria-label="Brødkrummer">
+      <ol><li><a href="/">Nattræk</a></li><li aria-hidden="true">/</li><li><a href="/"><b>Natoptagelser</b></a></li></ol>
+    </nav>
+    <nav class="repo-tabs" aria-label="Sektioner">
+      <ul data-tabs>
+        <li><a class="rt is-on" href="/" aria-current="page"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.75C1 1.78 1.78 1 2.75 1h10.5c.97 0 1.75.78 1.75 1.75v10.5A1.75 1.75 0 0 1 13.25 15H2.75A1.75 1.75 0 0 1 1 13.25zm1.5 0v10.5c0 .14.11.25.25.25h10.5a.25.25 0 0 0 .25-.25V2.75a.25.25 0 0 0-.25-.25H2.75a.25.25 0 0 0-.25.25M4 5h8v1.5H4zm0 3h8v1.5H4z"/></svg>Oversigt</a></li>
+        <li><a class="rt" href="#bibliotek"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-1.5 0V1.75A.75.75 0 0 1 8 1M4.5 4a.75.75 0 0 1 .75.75v6.5a.75.75 0 0 1-1.5 0v-6.5A.75.75 0 0 1 4.5 4m7 0a.75.75 0 0 1 .75.75v6.5a.75.75 0 0 1-1.5 0v-6.5A.75.75 0 0 1 11.5 4M1 6.5a.75.75 0 0 1 1.5 0v3a.75.75 0 0 1-1.5 0zm12.5 0a.75.75 0 0 1 1.5 0v3a.75.75 0 0 1-1.5 0z"/></svg>Optagelser <span class="count">3</span></a></li>
+        <li class="rt-more-hide"><a class="rt" href="#demo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v1.5H2zm0 4.25h12v1.5H2zm0 4.25h8V13H2z"/></svg>Arter <span class="count">7</span></a></li>
+        <li class="rt-more-hide"><a class="rt" href="/features/actions/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13M8 3a5 5 0 1 0 0 10A5 5 0 0 0 8 3m.75 1.75V7.7l2 1.15-.75 1.3-2.75-1.6V4.75z"/></svg>Optælling</a></li>
+        <li class="rt-more-hide"><a class="rt" href="/features/copilot/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0l6.5 3.75v8.5L8 16l-6.5-3.75v-8.5zm0 1.73L3 4.62v6.76l5 2.89 5-2.89V4.62z"/></svg>Modeller</a></li>
+        <li class="rt-more-hide"><a class="rt" href="/platform/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v8H2zm1.5 1.5v5h9v-5zM5 12.5h6V14H5z"/></svg>Hardware</a></li>
+        <li class="rt-more-hide"><a class="rt" href="#om"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0m0 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M7.25 7h1.5v5h-1.5zM8 4a1 1 0 1 1 0 2 1 1 0 0 1 0-2"/></svg>Om</a></li>
+      </ul>
+      <div class="rt-more">
+        <button class="btn btn-sm" type="button" data-dropdown="dd-more" aria-expanded="false">Mere <svg class="caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.4 6.4h7.2L8 10z"/></svg></button>
+        <div class="dropdown dd-right" id="dd-more" hidden>
+          <a href="#demo">Arter <span class="count">7</span></a>
+          <a href="/features/actions/">Optælling</a>
+          <a href="/features/copilot/">Modeller</a>
+          <a href="/platform/">Hardware</a>
+          <a href="#om">Om</a>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <div class="repo-wrap">
+    <div class="repo-title">
+      <div class="rtl-name">
+        <span class="avatar-sm" aria-hidden="true">{{logo}}</span>
+        <strong><a href="/">Nattræk Web</a></strong>
+        <span class="label">Beta</span>
+      </div>
+      <ul class="rtl-actions">
+        <li><button class="btn btn-sm" type="button" data-dialog-open="d-support" aria-haspopup="dialog" aria-expanded="false"><svg class="heart" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.25 2.5c-1.34 0-2.75 1.18-2.75 3.12 0 1.34.67 2.7 1.74 4.01C4.32 10.93 5.75 12.07 8 13.66c2.25-1.59 3.68-2.73 4.76-4.03C13.83 8.32 14.5 6.96 14.5 5.62c0-1.94-1.41-3.12-2.75-3.12-1.38 0-2.6.94-3.06 2.18a.75.75 0 0 1-1.38 0C6.85 3.44 5.63 2.5 4.25 2.5"/></svg>Støt</button></li>
+        <li><button class="btn btn-sm" type="button" data-toggle-text="Følger"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 16a2 2 0 0 0 1.98-1.75.25.25 0 0 0-.25-.25H6.27a.25.25 0 0 0-.25.25A2 2 0 0 0 8 16M3 5a5 5 0 0 1 10 0v2.95c0 .05.01.1.04.14l1.83 2.74A.75.75 0 0 1 14.25 12H1.75a.75.75 0 0 1-.62-1.17l1.83-2.74A.25.25 0 0 0 3 7.95z"/></svg><span>Følg trækket</span></button></li>
+        <li class="hide-sm"><a class="btn btn-sm" href="/features/copilot/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0l6.5 3.75v8.5L8 16l-6.5-3.75v-8.5zm0 1.73L3 4.62v6.76l5 2.89 5-2.89V4.62z"/></svg>Modeller <span class="count">4</span></a></li>
+        <li><a class="btn btn-sm" href="/login/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .67.42l1.88 3.8 4.2.61a.75.75 0 0 1 .41 1.28l-3.04 2.96.72 4.18a.75.75 0 0 1-1.09.79L8 12.32l-3.75 1.97a.75.75 0 0 1-1.09-.79l.72-4.18L.84 6.36a.75.75 0 0 1 .41-1.28l4.2-.61L7.33.67A.75.75 0 0 1 8 .25"/></svg><span class="hide-sm">Gem</span> <span class="count hide-sm">0</span></a></li>
+      </ul>
+    </div>
+
+    <div class="repo-grid">
+      <div class="repo-main">
+        <div class="file-nav">
+          <div class="fn-left">
+            <div class="dd-wrap">
+              <button class="btn btn-sm" type="button" data-dropdown="dd-night" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.6 1.2a.75.75 0 0 1 .18.82A5.5 5.5 0 0 0 14 9.22a.75.75 0 0 1 .98.98A7 7 0 1 1 8.78.22a.75.75 0 0 1 .82.98z"/></svg><span data-night-label>14.–15. okt</span><svg class="caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.4 6.4h7.2L8 10z"/></svg></button>
+              <div class="dropdown dd-night" id="dd-night" hidden>
+                <div class="dd-tabs"><button type="button" class="is-on">Nætter</button><button type="button">Stationer</button></div>
+                <button type="button" class="dd-opt is-sel" data-night="14.–15. okt"><span class="chk">✓</span>14.–15. okt <span class="pill">seneste</span></button>
+                <button type="button" class="dd-opt" data-night="13.–14. okt"><span class="chk">✓</span>13.–14. okt</button>
+                <button type="button" class="dd-opt" data-night="12.–13. okt"><span class="chk">✓</span>12.–13. okt</button>
+                <button type="button" class="dd-opt" data-night="09.–10. okt"><span class="chk">✓</span>09.–10. okt</button>
+                <a class="dd-foot" href="#bibliotek">Vis alle nætter</a>
+              </div>
+            </div>
+            <span class="fn-meta hide-md"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-1.5 0V1.75A.75.75 0 0 1 8 1M4.5 4a.75.75 0 0 1 .75.75v6.5a.75.75 0 0 1-1.5 0v-6.5A.75.75 0 0 1 4.5 4m7 0a.75.75 0 0 1 .75.75v6.5a.75.75 0 0 1-1.5 0v-6.5A.75.75 0 0 1 11.5 4"/></svg><b>3</b> Optagelser</span>
+            <span class="fn-meta hide-md"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0a5 5 0 0 1 5 5c0 3.5-5 11-5 11S3 8.5 3 5a5 5 0 0 1 5-5m0 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4"/></svg><b>2</b> Stationer</span>
+          </div>
+          <div class="fn-right">
+            <button class="fn-search hide-sm" type="button" data-search-open><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.68 11.74a6 6 0 1 1 1.06-1.06l3.04 3.04-1.06 1.06zM11 6.5a4.5 4.5 0 1 0-9 0 4.5 4.5 0 0 0 9 0"/></svg>Gå til optagelse</button>
+            <a class="btn btn-sm btn-primary" href="/login/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.75C2 1.78 2.78 1 3.75 1h5.5c.97 0 1.75.78 1.75 1.75v1.5H9.5v-1.5a.25.25 0 0 0-.25-.25h-5.5a.25.25 0 0 0-.25.25v10.5c0 .14.11.25.25.25h5.5a.25.25 0 0 0 .25-.25v-1.5H11v1.5c0 .97-.78 1.75-1.75 1.75h-5.5C2.78 15 2 14.22 2 13.25zm9.72 2.47 2.25 2.25a.75.75 0 0 1 0 1.06l-2.25 2.25-1.06-1.06.97-.97H6v-1.5h5.63l-.97-.97z"/></svg>Log ind<svg class="caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.4 6.4h7.2L8 10z"/></svg></a>
+          </div>
+        </div>
+
+        <div class="box files" id="bibliotek">
+          <div class="box-head">
+            <span class="avatar-xs" aria-hidden="true">{{logo}}</span>
+            <b>Nattræk</b><span class="muted trunc">Analyse færdig: 214 kald fundet</span>
+            <span class="box-head-r muted"><span class="hide-sm">Sidst opdateret · </span>2 uger siden</span>
+          </div>
+          <ul class="file-list">
+            <li><span class="fi dir"></span><a href="/features/copilot/">modeller</a><span class="fmsg">Generel model og nocmig-model</span><span class="fage">2 uger siden</span></li>
+            <li><span class="fi dir"></span><a href="/features/copilot/">modeller/egne</a><span class="fmsg">Træk en ny model herind for at bruge den</span><span class="fage">2 uger siden</span></li>
+            <li><span class="fi dir"></span><a href="#bibliotek">stationer/kysten</a><span class="fmsg">Optager ved kysten, 56,2° N</span><span class="fage">3 uger siden</span></li>
+            <li><span class="fi dir"></span><a href="#bibliotek">stationer/haven</a><span class="fmsg">Optager i haven, 55,7° N</span><span class="fage">sidste måned</span></li>
+            <li><span class="fi dir"></span><a href="/features/actions/">optaellinger</a><span class="fmsg">Timetal klar til Trektellen</span><span class="fage">2 uger siden</span></li>
+            <li><span class="fi dir"></span><a href="/features/actions/">eksport</a><span class="fmsg">Lydklip af udvalgte kald</span><span class="fage">2 uger siden</span></li>
+            <li><span class="fi dir"></span><a href="#demo">arter</a><span class="fmsg">7 arter registreret i nat</span><span class="fage">2 uger siden</span></li>
+            <li><span class="fi dir"></span><a href="/platform/">indstillinger</a><span class="fmsg">3 rækker á 20 sekunder</span><span class="fage">sidste måned</span></li>
+            <li><span class="fi dir"></span><a href="/platform/">hardware</a><span class="fmsg">Grafikkort fundet og klar</span><span class="fage">sidste måned</span></li>
+            <li><span class="fi dir"></span><a href="#bibliotek">tusmørke</a><span class="fmsg">Solnedgang 18:21 · solopgang 07:58</span><span class="fage">2 uger siden</span></li>
+            <li class="more-row"><span class="fi file"></span><a href="#demo">20261014_1821_kysten.flac</a><span class="fmsg">Optagelse fra tusmørke til tusmørke</span><span class="fage">2 uger siden</span></li>
+            <li class="more-row"><span class="fi file"></span><a href="#demo">20261013_1824_kysten.flac</a><span class="fmsg">Gennemgået – 168 kald</span><span class="fage">3 uger siden</span></li>
+            <li class="more-row"><span class="fi file"></span><a href="#demo">20261012_1826_haven.wav</a><span class="fmsg">Gennemgået – 97 kald</span><span class="fage">3 uger siden</span></li>
+            <li class="more-row"><span class="fi file"></span><a href="/features/actions/">timetal_2026-10-14.csv</a><span class="fmsg">Klar til indtastning på Trektellen</span><span class="fage">2 uger siden</span></li>
+            <li class="more-row"><span class="fi file"></span><a href="/features/copilot/">nocmig_v2.model</a><span class="fmsg">Egen model, hentet ind lokalt</span><span class="fage">sidste måned</span></li>
+            <li class="more-row"><span class="fi file"></span><a href="/platform/">LÆS_MIG.md</a><span class="fmsg">Sådan kommer du i gang</span><span class="fage">sidste måned</span></li>
+            <li class="view-all"><a href="#bibliotek" data-view-all>Vis alle filer</a></li>
+          </ul>
+        </div>
+
+        <div class="box readme" id="demo">
+          <nav class="readme-tabs" aria-label="Læs mig">
+            <a class="rmt is-on" href="#demo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M0 1.75A.75.75 0 0 1 .75 1h4.25c1.2 0 2.27.57 2.95 1.45A3.7 3.7 0 0 1 10.9 1h4.35a.75.75 0 0 1 .75.75v10.5a.75.75 0 0 1-.75.75h-4.6a2.25 2.25 0 0 0-2.25 2.25.75.75 0 0 1-1.5 0A2.25 2.25 0 0 0 4.65 13H.75a.75.75 0 0 1-.75-.75zm7.25 2.5a1.75 1.75 0 0 0-1.75-1.75h-4v9h3.4c.86 0 1.67.27 2.35.72zm1.5 8a3.7 3.7 0 0 1 2.35-.75h3.4v-9h-4a1.75 1.75 0 0 0-1.75 1.75z"/></svg>LÆS MIG</a>
+            <a class="rmt" href="/platform/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8.75.75V2h.98c.3 0 .58.06.84.19l.88.44c.05.03.1.04.15.04h2.65a.75.75 0 0 1 0 1.5h-.4l2.12 4.83a.75.75 0 0 1-.17.84C15.1 10.6 14.18 11 13 11s-2.1-.4-2.8-1.16a.75.75 0 0 1-.17-.84L12.15 4.17h-.75c-.27 0-.54-.06-.78-.18l-.88-.44a.25.25 0 0 0-.11-.03H8.75v10.5h2.5a.75.75 0 0 1 0 1.5h-6.5a.75.75 0 0 1 0-1.5h2.5V3.5h-.88a.25.25 0 0 0-.11.03l-.88.44c-.24.12-.51.18-.78.18h-.75L5.97 9a.75.75 0 0 1-.17.84C5.1 10.6 4.18 11 3 11s-2.1-.4-2.8-1.16A.75.75 0 0 1 .03 9L2.15 4.17h-.4a.75.75 0 0 1 0-1.5h2.65c.05 0 .1-.01.15-.04l.88-.44c.26-.13.54-.19.84-.19h.98V.75a.75.75 0 0 1 1.5 0M11.7 9.04c.32.27.74.46 1.3.46s.98-.19 1.3-.46L13 6.07zM1.7 9.04c.32.27.74.46 1.3.46s.98-.19 1.3-.46L3 6.07z"/></svg>Licens</a>
+            <button class="rmt-toc" type="button" aria-label="Indhold" data-dropdown="dd-toc" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.75 2.5h8.5a.75.75 0 0 1 0 1.5h-8.5a.75.75 0 0 1 0-1.5m0 5h8.5a.75.75 0 0 1 0 1.5h-8.5a.75.75 0 0 1 0-1.5m0 5h8.5a.75.75 0 0 1 0 1.5h-8.5a.75.75 0 0 1 0-1.5M2 14a1 1 0 1 1 0-2 1 1 0 0 1 0 2m1-6a1 1 0 1 1-2 0 1 1 0 0 1 2 0M2 4a1 1 0 1 1 0-2 1 1 0 0 1 0 2"/></svg></button>
+            <div class="dropdown dd-right dd-toc" id="dd-toc" hidden>
+              <a href="#nf">Nøglefunktioner</a><a href="#kig">Kom i gang</a><a href="#gpu">Grafikkort og hardware</a><a href="#tal">Optælling og timetal</a>
+            </div>
+          </nav>
+          <div class="markdown-wrap">
+          <article class="markdown">
+            <h1 class="md-h1">Nattræk <span class="badge"><span>version</span><span class="b-blue">0.1</span></span> <span class="badge"><span>grafikkort</span><span class="b-gpu" data-gpu-badge>tjekker…</span></span></h1>
+            <p><span class="badge"><span>kører i browseren</span><span class="b-green">ingen installation</span></span></p>
+            <p>Gennemgå hele nattens optagelse af trækfugle direkte i browseren. Nattræk bruger dit grafikkort – Intel, NVIDIA eller AMD – til at tegne spektrogrammer og køre genkendelses-modeller, og du kan selv hente alternative modeller ind.</p>
+            <p>Log ind for at gemme dine optagelser, indtastninger og timetal.</p>
+
+            <figure class="app-shot" aria-label="Forhåndsvisning af gennemgangen">
+              <div class="as-bar"><span class="as-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="as-title">Nattræk – 20261014_1821_kysten.flac</span></div>
+              <div class="as-menu"><span>Fil</span><span>Optagelse</span><span>Analyse</span><span>Visning</span><span class="as-gpu" data-gpu-short>GPU …</span></div>
+              <div class="as-body">
+                <div class="as-specs">
+                  <div class="as-specs-head">
+                    <label>Rækker <select data-demo-rows><option>1</option><option>2</option><option selected>3</option><option>4</option></select></label>
+                    <label>Sek. <select data-demo-sec><option>10</option><option selected>20</option><option>30</option></select></label>
+                    <span class="as-cursor">Markør: <b data-demo-cursor>—</b></span>
+                  </div>
+                  <div class="as-rows" data-demo-rows-host></div>
+                  <div class="as-transport">
+                    <button type="button" data-demo-prev aria-label="Forrige side">◀</button>
+                    <span data-demo-range>18:21:00–18:22:00</span>
+                    <button type="button" data-demo-next aria-label="Næste side">▶</button>
+                  </div>
+                </div>
+                <aside class="as-panel" aria-label="Manuel indtastning">
+                  <div class="ap-head"><b>Indtastning</b><span class="ap-time" data-demo-time>18:21:00</span></div>
+                  <label class="ap-l" for="demo-start">Optagelsens start <span class="ap-hint">(overstyrer metadata)</span></label>
+                  <input class="ap-i" id="demo-start" type="time" step="1" value="18:21:00" data-demo-start>
+                  <label class="ap-l" for="demo-sp">Art</label>
+                  <input class="ap-i" id="demo-sp" list="demo-species" placeholder="fx Rødvingedrossel" data-demo-sp>
+                  <datalist id="demo-species"><option value="Rødvingedrossel"><option value="Sangdrossel"><option value="Solsort"><option value="Vandrikse"><option value="Skovsneppe"><option value="Rødhals"><option value="Hjejle"><option value="Strandhjejle"><option value="Nattergal"></datalist>
+                  <div class="ap-two">
+                    <div><label class="ap-l" for="demo-calls">Kald</label><input class="ap-i" id="demo-calls" type="number" min="1" value="1" data-demo-calls></div>
+                    <div><label class="ap-l" for="demo-birds">Fugle (est.)</label><input class="ap-i" id="demo-birds" type="number" min="0" placeholder="–" data-demo-birds></div>
+                  </div>
+                  <button class="ap-add" type="button" data-demo-add>Gem ved markøren</button>
+                  <ol class="ap-list" data-demo-list></ol>
+                  <button class="ap-sum" type="button" data-demo-sum>Vis nattens total</button>
+                </aside>
+              </div>
+              <div class="as-totals" hidden data-demo-totals></div>
+            </figure>
+
+            <h2 id="nf">Nøglefunktioner</h2>
+            <ul>
+              <li>Flere spektrogram-rækker oven på hinanden – fx tre rækker á 20 sekunder – så du ser et helt minut ad gangen</li>
+              <li>Hardware-acceleration på dit grafikkort (Intel, NVIDIA og AMD) og alle processorkerner</li>
+              <li>Modul til manuel indtastning i højre side: art, antal kald og evt. estimeret antal fugle</li>
+              <li>Hver indtastning gemmes med tidspunktet i lydfilen – starttidspunktet kan overstyre filens metadata</li>
+              <li>Nattens total, før og efter midnat, og timetal klar til indtastning på Trektellen</li>
+              <li>Hent alternative modeller ind med et enkelt træk – <a href="/features/copilot/">læs mere</a></li>
+            </ul>
+
+            <h2 id="kig">Kom i gang</h2>
+            <p><a href="/login/">Log ind</a> eller fortsæt som gæst, og træk en optagelse ind i vinduet. Alt kører på din egen computer; lydfilerne bliver ikke sendt nogen steder hen.</p>
+
+            <h2 id="gpu">Grafikkort og hardware</h2>
+            <div class="callout callout-warn">
+              <p class="callout-t">⚠ Bemærk</p>
+              <p><em>Fuld grafikkort-acceleration kræver en nyere browser med WebGPU, fx Chrome, Edge eller en ny Firefox. Ellers bruger Nattræk processoren, som er langsommere.</em></p>
+            </div>
+            <p>Det fandt Nattræk på denne computer:</p>
+            <div class="codebox"><pre data-hw-report>Undersøger din hardware…</pre><button class="copy" type="button" aria-label="Kopiér" data-copy><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M0 6.75C0 5.78.78 5 1.75 5h1.5v1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .14.11.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5h1.5v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25zM5 1.75C5 .78 5.78 0 6.75 0h7.5C15.22 0 16 .78 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .14.11.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25z"/></svg></button></div>
+
+            <h2 id="tal">Optælling og timetal</h2>
+            <p>Når du er færdig med en optagelse – gerne fra tusmørke til tusmørke – samler Nattræk tallene for hele natten:</p>
+            <div class="codebox"><pre>Time         Kald   Fugle
+18:00–19:00     4       3
+19:00–20:00    37      21
+…
+Før midnat    146      88
+Efter midnat   68      41
+Hele natten   214     129</pre><button class="copy" type="button" aria-label="Kopiér" data-copy><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M0 6.75C0 5.78.78 5 1.75 5h1.5v1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .14.11.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5h1.5v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25zM5 1.75C5 .78 5.78 0 6.75 0h7.5C15.22 0 16 .78 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .14.11.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25z"/></svg></button></div>
+            <p>Timetallene følger hele klokketimer, så de kan tastes direkte ind på Trektellen.</p>
+          </article>
+          </div>
+        </div>
+      </div>
+
+      <aside class="repo-side" id="om">
+        <section class="side-sec side-about">
+          <h2>Om</h2>
+          <p class="side-desc">Gennemgå natoptagelser af trækfugle i browseren – med dit grafikkort, dine egne modeller og timetal til Trektellen.</p>
+          <a class="side-url" href="/platform/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m7.78 3.22 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .75.75 0 0 1 1.06-1.06 2 2 0 0 0 2.83 0l2.5-2.5a2 2 0 0 0-2.83-2.83L8.84 4.28a.75.75 0 0 1-1.06-1.06m-4.69 9.64a2 2 0 0 0 2.83 0l1.25-1.25a.75.75 0 0 1 1.06 1.06l-1.25 1.25a3.5 3.5 0 0 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .75.75 0 0 1-1.06 1.06 2 2 0 0 0-2.83 0l-2.5 2.5a2 2 0 0 0 0 2.83"/></svg>Læs om platformen</a>
+          <div class="topics"><a href="#demo">nocmig</a><a href="#demo">trækfugle</a><a href="#tal">trektellen</a><a href="#gpu">webgpu</a><a href="/platform/#teknik">webassembly</a><a href="/platform/#teknik">rust</a><a href="#demo">spektrogram</a></div>
+          <ul class="side-list">
+            <li><a href="#demo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M0 1.75A.75.75 0 0 1 .75 1h4.25c1.2 0 2.27.57 2.95 1.45A3.7 3.7 0 0 1 10.9 1h4.35a.75.75 0 0 1 .75.75v10.5a.75.75 0 0 1-.75.75h-4.6a2.25 2.25 0 0 0-2.25 2.25.75.75 0 0 1-1.5 0A2.25 2.25 0 0 0 4.65 13H.75a.75.75 0 0 1-.75-.75z"/></svg>Læs mig</a></li>
+            <li><span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v8H2zm1.5 1.5v5h9v-5zM5 12.5h6V14H5z"/></svg><b data-gpu-vendor>…</b> grafikkort</span></li>
+            <li><span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1h1.5v2h3V1H11v2h1.25c.41 0 .75.34.75.75V5h2v1.5h-2v3h2V11h-2v1.25c0 .41-.34.75-.75.75H11v2H9.5v-2h-3v2H5v-2H3.75a.75.75 0 0 1-.75-.75V11H1V9.5h2v-3H1V5h2V3.75c0-.41.34-.75.75-.75H5zM4.5 4.5v7h7v-7z"/></svg><b data-cpu-cores>…</b> processorkerner</span></li>
+            <li><span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 4h14v8H1zm1.5 1.5v5h11v-5zM4 7h1.5v2H4zm3 0h1.5v2H7zm3 0h1.5v2H10z"/></svg><b data-mem>…</b> hukommelse</span></li>
+            <li><a href="/features/copilot/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0l6.5 3.75v8.5L8 16l-6.5-3.75v-8.5zm0 1.73L3 4.62v6.76l5 2.89 5-2.89V4.62z"/></svg><b>4</b> modeller</a></li>
+          </ul>
+        </section>
+        <section class="side-sec">
+          <h2>Udgivelser <span class="count">1</span></h2>
+          <div class="release"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#1a7f37" d="M1 7.78V2.75C1 1.78 1.78 1 2.75 1h5.03c.46 0 .9.18 1.24.51l5.5 5.5a1.75 1.75 0 0 1 0 2.48l-5.03 5.03a1.75 1.75 0 0 1-2.48 0l-5.5-5.5A1.75 1.75 0 0 1 1 7.78m1.5 0c0 .07.03.13.07.18l5.5 5.5a.25.25 0 0 0 .36 0l5.03-5.03a.25.25 0 0 0 0-.36l-5.5-5.5a.25.25 0 0 0-.18-.07H2.75a.25.25 0 0 0-.25.25zM6 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/></svg><div><b>Nattræk v0.1</b> <span class="label label-green">Seneste</span><div class="muted small">denne måned</div></div></div>
+        </section>
+        <section class="side-sec">
+          <h2>Støt projektet</h2>
+          <button class="side-support" type="button" data-dialog-open="d-support" aria-haspopup="dialog" aria-expanded="false"><span class="cup" aria-hidden="true"></span>Giv en kop kaffe til udviklingen</button>
+        </section>
+        <section class="side-sec">
+          <h2>Bidragydere <span class="count">5</span></h2>
+          <div class="avatars"><span style="background:#2da44e"></span><span style="background:#fb8500"></span><span style="background:#6e7781"></span><span style="background:#0969da"></span><span style="background:#8250df"></span></div>
+        </section>
+        <section class="side-sec">
+          <h2>Teknologi</h2>
+          <div class="langbar" aria-hidden="true"><span style="width:52%;background:#dea584"></span><span style="width:18%;background:#3178c6"></span><span style="width:16%;background:#654ff0"></span><span style="width:9%;background:#e34c26"></span><span style="width:5%;background:#663399"></span></div>
+          <ul class="langs"><li><i style="background:#dea584"></i><b>Rust</b> 52%</li><li><i style="background:#3178c6"></i><b>TypeScript</b> 18%</li><li><i style="background:#654ff0"></i><b>WebAssembly</b> 16%</li><li><i style="background:#e34c26"></i><b>HTML</b> 9%</li><li><i style="background:#663399"></i><b>CSS</b> 5%</li></ul>
+        </section>
+      </aside>
+    </div>
+  </div>
+</main>
+
+<div class="dialog dialog-sm" id="d-support" role="dialog" aria-modal="true" aria-labelledby="d-support-t" hidden>
+  <div class="dialog-head"><h2 id="d-support-t">Støt Nattræk</h2><button class="dialog-x" type="button" aria-label="Luk" data-dialog-close>×</button></div>
+  <div class="dialog-body">
+    <h3 class="dialog-h3">Sådan kan du hjælpe</h3>
+    <p class="support-link"><span class="cup" aria-hidden="true"></span><a href="/login/#opret">Opret en konto og del dine timetal</a></p>
+    <p class="support-link"><span class="cup cup-b" aria-hidden="true"></span><a href="/features/copilot/">Del en model, du har trænet</a></p>
+    <hr>
+    <p class="small"><a href="/platform/">Læs mere om fællesskabet</a>.</p>
+  </div>
+</div>
+{{footer-site}}
+</body>
+</html>

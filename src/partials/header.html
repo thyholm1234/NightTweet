@@ -1,0 +1,185 @@
+<a class="skip-link" href="#main">Gå til indhold</a>
+<header class="site-header" data-header>
+  <h2 class="sr-only">Navigationsmenu</h2>
+  <div class="sh-inner">
+    <a class="sh-logo" href="/" aria-label="Nattræk – forside">{{logo}}</a>
+    <nav class="sh-nav" aria-label="Hovedmenu">
+      <ul>
+        <li><button class="sh-nav-btn" type="button" data-menu="m-funktioner" aria-expanded="false">Funktioner<svg class="caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.4 6.4h7.2L8 10z"/></svg></button></li>
+        <li><button class="sh-nav-btn" type="button" data-menu="m-udviklere" aria-expanded="false">Udviklere<svg class="caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.4 6.4h7.2L8 10z"/></svg></button></li>
+        <li><button class="sh-nav-btn" type="button" data-menu="m-foreninger" aria-expanded="false">Foreninger<svg class="caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.4 6.4h7.2L8 10z"/></svg></button></li>
+        <li><button class="sh-nav-btn" type="button" data-menu="m-ressourcer" aria-expanded="false">Ressourcer<svg class="caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.4 6.4h7.2L8 10z"/></svg></button></li>
+        <li><a class="sh-nav-btn" href="/platform/">Platform</a></li>
+      </ul>
+    </nav>
+    <div class="sh-right">
+      <button class="sh-search" type="button" data-search-open><span>Søg</span><kbd>/</kbd></button>
+      <span class="sh-guest">
+        <a class="sh-signin" href="/login/">Log ind</a>
+        <a class="sh-signup" href="/login/#opret">Opret konto</a>
+      </span>
+      <span class="sh-user" hidden>
+        <span class="sh-hello">Hej, <b data-user-name></b></span>
+        <button class="sh-signin" type="button" data-signout>Log ud</button>
+      </span>
+      <button class="sh-icon sh-prefs" type="button" aria-label="Visningsindstillinger" data-dialog-open="d-prefs"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.25h3.1a2 2 0 0 1 3.8 0H14v1.5H8.9a2 2 0 0 1-3.8 0H2zm0 6h7.1a2 2 0 0 1 3.8 0H14v1.5h-1.1a2 2 0 0 1-3.8 0H2zM7 5.5a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1m4 6a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1"/></svg></button>
+    </div>
+    <div class="sh-mobile">
+      <a class="sh-mcell" href="/login/" aria-label="Log ind"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5a3 3 0 0 1 1.8 5.4A5.5 5.5 0 0 1 13.5 12v1.75a.75.75 0 0 1-1.5 0V12a4 4 0 0 0-8 0v1.75a.75.75 0 0 1-1.5 0V12a5.5 5.5 0 0 1 3.7-5.1A3 3 0 0 1 8 1.5M6.5 4.5a1.5 1.5 0 1 0 3 0 1.5 1.5 0 0 0-3 0"/></svg></a>
+      <button class="sh-mcell sh-burger" type="button" aria-label="Åbn navigation" aria-expanded="false" data-mnav-toggle>
+        <svg class="i-open" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.75h14v1.5H1zm0 4.5h14v1.5H1zm0 4.5h14v1.5H1z"/></svg>
+        <svg class="i-close" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.7 2.6 8 6.9l4.3-4.3 1.1 1.1L9.1 8l4.3 4.3-1.1 1.1L8 9.1l-4.3 4.3-1.1-1.1L6.9 8 2.6 3.7z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mega menus (desktop) -->
+  <div class="mega" id="m-funktioner" hidden>
+    <div class="mega-split">
+      <div class="mega-feature">
+        <a class="mf-card" href="/">
+          <span class="mf-thumb mf-spec" aria-hidden="true"></span>
+          <span><b>Nattræk Web</b><span>Gennemgå hele nattens optagelse direkte i browseren</span></span>
+        </a>
+        <a class="mf-card" href="/features/copilot/">
+          <span class="mf-thumb mf-ai" aria-hidden="true"></span>
+          <span><b>Automatisk genkendelse</b><span>AI-modeller der kører på dit eget grafikkort</span></span>
+        </a>
+      </div>
+      <div class="mega-cols">
+        <div>
+          <p class="mega-label">GENNEMGÅ &amp; TÆL</p>
+          <a class="mega-item" href="/"><span class="mi-ico">▤</span><span><b>Spektrogram-rækker</b><span>Flere rækker á fx 20 sekunder</span></span></a>
+          <a class="mega-item" href="/features/actions/"><span class="mi-ico">✎</span><span><b>Manuel indtastning</b><span>Kald og fugle, med tidsstempel</span></span></a>
+          <a class="mega-item" href="/features/actions/"><span class="mi-ico">◷</span><span><b>Timetal</b><span>Klar til Trektellen</span></span></a>
+        </div>
+        <div>
+          <p class="mega-label">HARDWARE</p>
+          <a class="mega-item" href="/platform/"><span class="mi-ico">▦</span><span><b>Grafikkort-acceleration</b><span>Intel, NVIDIA og AMD via WebGPU</span></span></a>
+          <a class="mega-item" href="/features/copilot/"><span class="mi-ico">⇪</span><span><b>Egne modeller</b><span>Hent alternative modeller ind med et træk</span></span></a>
+        </div>
+      </div>
+      <a class="mega-all" href="/platform/">Alle funktioner <span aria-hidden="true">›</span></a>
+    </div>
+  </div>
+  <div class="mega" id="m-udviklere" hidden>
+    <div class="mega-cols mega-cols-wide">
+      <div>
+        <p class="mega-label">BYG MED</p>
+        <a class="mega-link" href="/platform/#teknik">Rust &amp; WebAssembly</a>
+        <a class="mega-link" href="/features/copilot/#modeller">Modelformat</a>
+        <a class="mega-link" href="/features/actions/#eksport">Eksport-format</a>
+      </div>
+      <div>
+        <p class="mega-label">FÆLLESSKAB</p>
+        <a class="mega-link" href="/platform/#faellesskab">Delte modeller</a>
+        <a class="mega-link" href="/platform/#faellesskab">Bidrag</a>
+      </div>
+    </div>
+  </div>
+  <div class="mega" id="m-foreninger" hidden>
+    <div class="mega-cols mega-cols-wide">
+      <div>
+        <p class="mega-label">TIL</p>
+        <a class="mega-link" href="/features/actions/">Lokalgrupper og tællere</a>
+        <a class="mega-link" href="/features/actions/">Fuglestationer</a>
+        <a class="mega-link" href="/features/copilot/">Forskere</a>
+      </div>
+      <div>
+        <p class="mega-label">EFTER BEHOV</p>
+        <a class="mega-link" href="/features/actions/">Nocmig-optælling</a>
+        <a class="mega-link" href="/features/copilot/">Artsspecifikke modeller</a>
+      </div>
+    </div>
+  </div>
+  <div class="mega" id="m-ressourcer" hidden>
+    <div class="mega-split mega-split-r">
+      <div class="mega-cols mega-cols-3">
+        <div>
+          <p class="mega-label">LÆR &amp; FORBIND</p>
+          <a class="mega-link" href="/platform/">Dokumentation</a>
+          <a class="mega-link" href="/platform/">Vejledninger</a>
+          <a class="mega-link" href="/platform/">Blog</a>
+          <a class="mega-link" href="/platform/">Forum</a>
+        </div>
+        <div>
+          <p class="mega-label">SUPPORT</p>
+          <a class="mega-link" href="/login/">Kontakt support</a>
+          <a class="mega-link" href="/platform/">Status</a>
+        </div>
+        <div>
+          <p class="mega-label">OM</p>
+          <a class="mega-link" href="/platform/">Om Nattræk</a>
+          <a class="mega-link" href="/platform/">Ændringslog</a>
+        </div>
+      </div>
+      <div class="mega-promo">
+        <span class="mp-art" aria-hidden="true"></span>
+        <b>Trækfuglenes nat</b>
+        <span>Saml nattens optagelser, tæl kaldene og send timetal videre – uden installation.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile navigation -->
+  <div class="mnav" hidden data-mnav>
+    <div class="mnav-item">
+      <button class="mnav-btn" type="button" aria-expanded="false">Funktioner<svg class="caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.4 6.4h7.2L8 10z"/></svg></button>
+      <div class="mnav-panel" hidden>
+        <p class="mega-label">GENNEMGÅ &amp; TÆL</p>
+        <a href="/">Spektrogram-rækker</a><a href="/features/actions/">Manuel indtastning</a><a href="/features/actions/">Timetal til Trektellen</a>
+        <p class="mega-label">HARDWARE</p>
+        <a href="/platform/">Grafikkort-acceleration</a><a href="/features/copilot/">Egne modeller</a>
+      </div>
+    </div>
+    <div class="mnav-item">
+      <button class="mnav-btn" type="button" aria-expanded="false">Udviklere<svg class="caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.4 6.4h7.2L8 10z"/></svg></button>
+      <div class="mnav-panel" hidden>
+        <p class="mega-label">BYG MED</p>
+        <a href="/platform/#teknik">Rust &amp; WebAssembly</a><a href="/features/copilot/#modeller">Modelformat</a><a href="/features/actions/#eksport">Eksport-format</a>
+      </div>
+    </div>
+    <div class="mnav-item">
+      <button class="mnav-btn" type="button" aria-expanded="false">Foreninger<svg class="caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.4 6.4h7.2L8 10z"/></svg></button>
+      <div class="mnav-panel" hidden>
+        <p class="mega-label">TIL</p>
+        <a href="/features/actions/">Lokalgrupper og tællere</a><a href="/features/actions/">Fuglestationer</a><a href="/features/copilot/">Forskere</a>
+      </div>
+    </div>
+    <div class="mnav-item">
+      <button class="mnav-btn" type="button" aria-expanded="false">Ressourcer<svg class="caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.4 6.4h7.2L8 10z"/></svg></button>
+      <div class="mnav-panel" hidden>
+        <p class="mega-label">LÆR &amp; FORBIND</p>
+        <a href="/platform/">Dokumentation</a><a href="/platform/">Vejledninger</a><a href="/platform/">Blog</a><a href="/platform/">Forum</a>
+        <p class="mega-label">SUPPORT</p>
+        <a href="/login/">Kontakt support</a><a href="/platform/">Status</a>
+        <p class="mega-label">OM</p>
+        <a href="/platform/">Om Nattræk</a>
+      </div>
+    </div>
+    <div class="mnav-item"><a class="mnav-btn" href="/platform/">Platform</a></div>
+    <div class="mnav-actions">
+      <a class="btn-light" href="/login/">Log ind</a>
+      <a class="btn-outline-light" href="/login/#opret">Opret konto</a>
+    </div>
+  </div>
+</header>
+
+<div class="dialog-backdrop" hidden data-backdrop></div>
+<div class="dialog" id="d-prefs" role="dialog" aria-modal="true" aria-labelledby="d-prefs-t" hidden>
+  <div class="dialog-head"><h2 id="d-prefs-t">Visning</h2><button class="dialog-x" type="button" aria-label="Luk" data-dialog-close>×</button></div>
+  <div class="dialog-body">
+    <p class="muted">Vælg hvor mange spektrogram-rækker og hvor lange de skal være, når du gennemgår en optagelse.</p>
+    <label class="f-label" for="pref-rows">Rækker</label>
+    <select class="f-input" id="pref-rows" data-pref="rows"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>6</option></select>
+    <label class="f-label" for="pref-sec">Sekunder pr. række</label>
+    <select class="f-input" id="pref-sec" data-pref="seconds"><option>10</option><option selected>20</option><option>30</option><option>60</option></select>
+  </div>
+</div>
+<div class="dialog" id="d-search" role="dialog" aria-modal="true" aria-labelledby="d-search-t" hidden>
+  <div class="dialog-head"><h2 id="d-search-t">Søg</h2><button class="dialog-x" type="button" aria-label="Luk" data-dialog-close>×</button></div>
+  <div class="dialog-body">
+    <input class="f-input" type="search" placeholder="Søg efter art, optagelse eller side" data-search-input>
+    <ul class="search-results" data-search-results></ul>
+  </div>
+</div>

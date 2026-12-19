@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="da">
+<head>
+<title>Nattræk Platform · Nattræk</title>
+{{head}}
+</head>
+<body class="mkt mkt-light">
+<div class="promo-bar">Nattræk er i beta. <a href="/login/#opret">Opret en gratis konto</a></div>
+{{header}}
+<main id="main">
+  <section class="pf-hero">
+    <div class="mkt-wrap pf-hero-in">
+    <h1 class="pf-h1">Nattræk Platform</h1>
+    <div class="pf-hero-r">
+      <p>Optagelse, analyse, gennemgang og optælling – samlet ét sted i browseren.</p>
+      <div class="btn-row"><a class="btn-green" href="/login/#opret">Kom gratis i gang</a><a class="btn-ghost" href="/login/">Log ind</a></div>
+    </div>
+    </div>
+  </section>
+
+  <section class="pf-stage" aria-label="Forhåndsvisning"><div class="pf-stage-pad">
+    <div class="pf-stage-in mkt-wrap">
+      <div class="pf-window">
+        <div class="pfw-bar"><b>Kysten · nat 14.–15. okt</b><span class="pfw-chip">Gennemgang</span><span class="pfw-chip">Timetal</span></div>
+        <div class="pfw-spec" data-mini-spec data-rows="3"></div>
+        <table class="pfw-table">
+          <thead><tr><th>#</th><th>Tid</th><th>Art</th><th>Kald</th><th>Fugle</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>19:42:07</td><td>Rødvingedrossel</td><td>12</td><td>8</td><td><span class="st">Bekræftet</span></td></tr>
+            <tr><td>2</td><td>20:13:51</td><td>Sangdrossel</td><td>5</td><td>4</td><td><span class="st">Bekræftet</span></td></tr>
+            <tr><td>3</td><td>21:30:22</td><td>Vandrikse</td><td>2</td><td>1</td><td><span class="st st-w">Til tjek</span></td></tr>
+            <tr><td>4</td><td>23:05:46</td><td>Solsort</td><td>9</td><td>6</td><td><span class="st">Bekræftet</span></td></tr>
+            <tr><td>5</td><td>01:18:09</td><td>Skovsneppe</td><td>1</td><td>1</td><td><span class="st st-w">Til tjek</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="pf-pills mkt-wrap" data-pill-tabs>
+      <div class="pills" role="tablist">
+        <button type="button" role="tab" class="is-on" data-cap="Optag hele natten – fra tusmørke til tusmørke.">Optag</button>
+        <button type="button" role="tab" data-cap="Lad modellen finde kaldene på dit grafikkort.">Analysér</button>
+        <button type="button" role="tab" data-cap="Gennemgå flere spektrogram-rækker ad gangen.">Gennemgå</button>
+        <button type="button" role="tab" data-cap="Tast kald og fugle ind med tidsstempel.">Tæl</button>
+        <button type="button" role="tab" data-cap="Send timetal videre til Trektellen.">Eksportér</button>
+      </div>
+      <p class="pill-cap" data-pill-cap>Optag hele natten – fra tusmørke til tusmørke.</p>
+    </div>
+  </div></section>
+
+  <section class="mk-sec" id="teknik">
+    <header class="mk-head"><h2>Hele kæden fra lyd til timetal</h2></header>
+    <div class="mk-grid mk-grid-2">
+      <article class="mk-card">
+        <div class="mk-shot shot-a" aria-hidden="true"><span></span><span></span><span></span></div>
+        <h3>Spektrogram-rækker</h3>
+        <p>Læg flere rækker oven på hinanden – fx tre rækker á 20 sekunder – og se et helt minut uden at scrolle.</p>
+        <a class="mk-link" href="/">Se gennemgangen <span aria-hidden="true">›</span></a>
+      </article>
+      <article class="mk-card">
+        <div class="mk-shot shot-b" aria-hidden="true"><span></span><span></span><span></span></div>
+        <h3>Manuel indtastning</h3>
+        <p>Et panel i højre side gemmer art, kald og fugle med præcis tid i lydfilen. Starttiden kan overstyre metadata.</p>
+        <a class="mk-link" href="/features/actions/">Se optællingen <span aria-hidden="true">›</span></a>
+      </article>
+      <article class="mk-card">
+        <div class="mk-shot shot-c" aria-hidden="true"><span></span><span></span><span></span></div>
+        <h3>Grafikkort-acceleration</h3>
+        <p>Spektrogrammer og modeller kører på dit Intel-, NVIDIA- eller AMD-grafikkort via WebGPU, og tungt arbejde fordeles på alle processorkerner.</p>
+        <a class="mk-link" href="/features/copilot/">Læs om ydelsen <span aria-hidden="true">›</span></a>
+      </article>
+      <article class="mk-card">
+        <div class="mk-shot shot-d" aria-hidden="true"><span></span><span></span><span></span></div>
+        <h3>Rust og WebAssembly</h3>
+        <p>Lydbehandlingen er skrevet i Rust og leveres som WebAssembly. Serveren leverer kun filerne – selve arbejdet sker hos dig.</p>
+        <a class="mk-link" href="/features/copilot/#modeller">Om modelformatet <span aria-hidden="true">›</span></a>
+      </article>
+    </div>
+  </section>
+
+  <section class="mk-sec">
+    <header class="mk-head"><h2>Det kommer snart</h2></header>
+    <div class="mk-split">
+      <div class="mk-split-l">
+        <h3>Fælles nætter</h3>
+        <p>Sammenlign flere stationers optagelser fra samme nat og se trækket bevæge sig hen over landet.</p>
+        <a class="mk-link" href="/login/#opret">Skriv dig op <span aria-hidden="true">›</span></a>
+      </div>
+      <div class="mk-split-r">
+        <div class="note-card">
+          <p class="note-t">Plan for næste version</p>
+          <ul><li>Flere stationer på samme tidslinje</li><li>Deling af indtastninger i en gruppe</li><li>Lydklip direkte fra rækkerne</li><li>Kort over trækretning</li></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="mk-sec">
+    <header class="mk-head"><h2>Brug de modeller,<br>der passer til dig</h2></header>
+    <div class="mk-grid mk-grid-3">
+      <article class="mk-card mk-card-sm"><span class="mk-ico" aria-hidden="true">◆</span><h3>Indbyggede modeller</h3><p>En generel model og en nocmig-model følger med fra start.</p><a class="mk-pill" href="/features/copilot/">Se modellerne <span aria-hidden="true">›</span></a></article>
+      <article class="mk-card mk-card-sm"><span class="mk-ico" aria-hidden="true">⇪</span><h3>Hent dine egne</h3><p>Træk en modelfil ind i vinduet, så er den klar på dit grafikkort.</p><a class="mk-pill" href="/features/copilot/#modeller">Sådan gør du <span aria-hidden="true">›</span></a></article>
+      <article class="mk-card mk-card-sm"><span class="mk-ico" aria-hidden="true">✦</span><h3>Del med andre</h3><p>Del modeller og artslister med din lokalgruppe.</p><a class="mk-pill" href="/login/#opret">Kom i gang <span aria-hidden="true">›</span></a></article>
+    </div>
+  </section>
+
+  <section class="mk-sec" id="faellesskab">
+    <header class="mk-head"><h2>Lavet sammen med<br>dem, der tæller</h2></header>
+    <div class="mk-split">
+      <div class="mk-acc">
+        <details open><summary>Bygget til nocmig</summary><p>Optag om natten, gennemgå om morgenen. Nattræk husker hvor du kom til.</p><a class="mk-link" href="/">Se gennemgangen <span aria-hidden="true">›</span></a></details>
+        <details><summary>Klar til Trektellen</summary><p>Timetal i hele klokketimer, før og efter midnat.</p></details>
+        <details><summary>Dine data er dine</summary><p>Lydfiler bliver på din computer. Kun dine tal gemmes på din konto.</p></details>
+      </div>
+      <div class="mk-split-r">
+        <div class="note-card">
+          <p class="note-t">● Aktive stationer</p>
+          <div class="stn"><b>kysten</b><span>214 kald i nat</span></div>
+          <div class="stn"><b>haven</b><span>97 kald i nat</span></div>
+          <div class="stn"><b>fyret</b><span>301 kald i nat</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="mk-stats-sec" aria-label="Tal"><div class="mk-stats mkt-wrap">
+    <div><b>3 × 20 s</b><span>rækker som standard</span></div>
+    <div><b>24 t</b><span>optagelse i én gennemgang</span></div>
+    <div><b>0 kr</b><span>for at komme i gang</span></div>
+  </div></section>
+
+  <section class="mk-cta-sec"><div class="mk-cta mkt-wrap">
+    <div class="mk-cta-in">
+      <h3>Klar til nattens træk?</h3>
+      <div class="btn-row center"><a class="btn-green" href="/login/#opret">Kom gratis i gang</a><a class="btn-ghost" href="/login/">Log ind</a></div>
+    </div>
+  </div></section>
+
+  <section class="mk-sec">
+    <header class="mk-head"><h2>Mere fra Nattræk</h2></header>
+    <div class="mk-grid mk-grid-2">
+      <article class="mk-card mk-card-sm"><span class="mk-ico" aria-hidden="true">◆</span><h3>Automatisk genkendelse</h3><p>AI-modeller på dit grafikkort</p><a class="mk-pill" href="/features/copilot/">Læs mere <span aria-hidden="true">›</span></a></article>
+      <article class="mk-card mk-card-sm"><span class="mk-ico" aria-hidden="true">◷</span><h3>Optælling og timetal</h3><p>Fra indtastning til Trektellen</p><a class="mk-pill" href="/features/actions/">Læs mere <span aria-hidden="true">›</span></a></article>
+      <article class="mk-card mk-card-sm"><span class="mk-ico" aria-hidden="true">▤</span><h3>Gennemgang</h3><p>Flere spektrogram-rækker ad gangen</p><a class="mk-pill" href="/">Læs mere <span aria-hidden="true">›</span></a></article>
+      <article class="mk-card mk-card-sm"><span class="mk-ico" aria-hidden="true">⚿</span><h3>Log ind</h3><p>Gem dine nætter og tal</p><a class="mk-pill" href="/login/">Læs mere <span aria-hidden="true">›</span></a></article>
+    </div>
+  </section>
+</main>
+{{footer-mkt}}
+</body>
+</html>

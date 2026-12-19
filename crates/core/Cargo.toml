@@ -1,0 +1,48 @@
+[package]
+name = "nattraek-core"
+description = "Nattræk native engine: models (ONNX Runtime), audio pipeline, jobs"
+version.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[features]
+default = ["cpu"]
+cpu = []
+cuda = ["ort/cuda"]
+tensorrt = ["ort/tensorrt", "cuda"]
+directml = ["ort/directml"]
+coreml = ["ort/coreml"]
+openvino = ["ort/openvino"]
+migraphx = ["ort/migraphx"]
+
+[dependencies]
+nattraek-dsp.workspace = true
+ort.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+sha2.workspace = true
+hex.workspace = true
+tokio-util.workspace = true
+symphonia.workspace = true
+num_cpus.workspace = true
+# GPU pack (gpu_pack.rs): download, unpack, driver probe
+ureq.workspace = true
+rustls.workspace = true
+liblzma.workspace = true
+tar.workspace = true
+zip.workspace = true
+libloading.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+ort.workspace = true
+
+[lints]
+workspace = true

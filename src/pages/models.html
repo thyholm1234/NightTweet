@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="da">
+<head>
+<title>Modeller og filtre · Nattræk</title>
+{{meta}}
+<script type="module" src="/assets/js/models-page.js"></script>
+</head>
+<body>
+{{topbar}}
+<main class="page" id="main">
+  <div class="page-h">
+    <div>
+      <h1>Modeller og filtre</h1>
+      <p>Vælg mellem BirdNET, Perch eller din egen model, og bestem hvilke fund du vil se: geofilter efter sted og årstid, nat, artslister, tærskler og meget mere. Modellerne gemmes i browseren og kører på din computer – lyden forlader den aldrig.</p>
+    </div>
+    <span class="chip" data-gpu-chip><span class="dot"></span><span>…</span></span>
+  </div>
+
+  <h2 class="sec-h">1 · Modeller fra serveren</h2>
+  <div class="catalogue" data-catalogue aria-live="polite"><p class="muted">Henter oversigt …</p></div>
+
+  <h2 class="sec-h">Egne modeller</h2>
+  <div class="profile-grid" data-profiles></div>
+  <input type="file" multiple hidden data-pick-files accept=".tflite,.json,.bin,.txt,.csv">
+  <input type="file" multiple hidden webkitdirectory data-pick-dir>
+  <p class="small" data-import-msg style="margin:10px 0 0;min-height:1.4em" aria-live="polite"></p>
+
+  <section class="card" style="margin-top:12px" data-drop>
+    <div class="card-h"><h2>Dine modeller</h2><span class="small muted">Træk filer eller en hel mappe herind · <span data-model-count></span></span></div>
+    <div class="model-list" data-models><div class="card-b muted">Indlæser …</div></div>
+  </section>
+
+  <h2 class="sec-h" id="geo">2 · Placering og geofilter</h2>
+  <section class="card">
+    <div class="card-b geo-grid">
+      <div class="form-grid">
+        <label class="check"><input type="checkbox" data-f="geo.on"> <b>Brug geofilter</b> – skjul arter, der ikke forventes på stedet i den uge, optagelsen er fra</label>
+        <div class="two-col">
+          <label>Breddegrad <input class="input mono" type="number" step="0.0001" min="-90" max="90" placeholder="fx 55.6761" data-f="geo.lat"></label>
+          <label>Længdegrad <input class="input mono" type="number" step="0.0001" min="-180" max="180" placeholder="fx 12.5683" data-f="geo.lon"></label>
+        </div>
+        <div class="btn-line"><button class="btn btn-sm" type="button" data-locate>Brug min position</button> <input class="input" style="max-width:220px" aria-label="Stedets navn" placeholder="Stedets navn (valgfrit)" data-f="geo.place"></div>
+        <div class="two-col">
+          <label>Uge
+            <select class="select" data-f="geo.week">
+              <option value="auto">Optagelsens uge (automatisk)</option>
+              <option value="year">Hele året</option>
+            </select>
+          </label>
+          <label>Tærskel for “forventet” <span class="muted small" data-val="geo.thresh"></span>
+            <input type="range" min="0.005" max="0.2" step="0.005" data-f="geo.thresh"></label>
+        </div>
+        <label>Geomodel <select class="select" data-f="geo.model" data-geo-models><option value="">Automatisk (passer til modellen)</option></select></label>
+      </div>
+      <div class="geo-side">
+        <div class="geo-status" data-geo-status>…</div>
+        <div class="sun" data-sun></div>
+        <button class="btn btn-sm" type="button" data-geo-list>Vis forventede arter</button>
+        <ol class="geo-species" data-geo-species hidden></ol>
+      </div>
+    </div>
+  </section>
+
+  <h2 class="sec-h" id="filtre">3 · Avanceret filtrering</h2>
+  <div class="grid-2">
+    <section class="card">
+      <div class="card-h"><h2>Sikkerhed</h2></div>
+      <div class="card-b form-grid">
+        <label>Tærskel for fund <b data-val="threshold"></b><input type="range" min="0.05" max="0.99" step="0.01" data-f="threshold"></label>
+        <label>Følsomhed <b data-val="sensitivity"></b> <span class="muted small">(over 1 giver flere svage fund, under 1 færre)</span><input type="range" min="0.5" max="1.5" step="0.05" data-f="sensitivity"></label>
+        <label>Regler pr. art <span class="muted small">(én pr. linje: tærskel og/eller datointerval, fx “Rødvingedrossel = 0.3”, “Hjejle = 40 % ; 15/8-31/10” eller “Natravn ; 1/5-31/8”)</span>
+          <textarea class="input" rows="3" placeholder="Rødvingedrossel = 0.3&#10;Hjejle = 40 % ; 15/8-31/10&#10;Natravn ; 1/5-31/8" data-f="perSpecies"></textarea></label>
+        <label class="check"><input type="checkbox" data-f="onlyBirds"> Kun fugle (skjul mennesker, hunde, motorer, støj, frøer, insekter …)</label>
+        <label class="check"><input type="checkbox" data-f="topOnly"> Kun den bedste art i hvert lydstykke</label>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-h"><h2>Tid og arter</h2></div>
+      <div class="card-b form-grid">
+        <label>Tidsrum
+          <select class="select" data-f="time.mode">
+            <option value="all">Hele optagelsen</option>
+            <option value="night">Kun når solen er nede (kræver placering)</option>
+            <option value="hours">Faste klokkeslæt</option>
+          </select>
+        </label>
+        <div class="two-col" data-time-night>
+          <label>Hvor mørkt
+            <select class="select" data-f="time.twilight">
+              <option value="-0.833">Fra solnedgang til solopgang</option>
+              <option value="-6">Borgerligt tusmørke (−6°)</option>
+              <option value="-12">Nautisk tusmørke (−12°)</option>
+              <option value="-18">Helt mørkt (−18°)</option>
+            </select>
+          </label>
+        </div>
+        <div class="two-col" data-time-hours>
+          <label>Fra <input class="input mono" type="time" data-f="time.from"></label>
+          <label>Til <input class="input mono" type="time" data-f="time.to"></label>
+        </div>
+        <label>Artsliste
+          <select class="select" data-f="list.mode">
+            <option value="off">Ingen</option>
+            <option value="dk">Kun almindelige danske trækfugle (indbygget liste)</option>
+            <option value="include">Kun arterne nedenfor</option>
+            <option value="exclude">Skjul arterne nedenfor</option>
+          </select>
+        </label>
+        <label data-list-names>Arter <span class="muted small">(danske eller videnskabelige navne, én pr. linje)</span>
+          <textarea class="input" rows="3" placeholder="Solsort&#10;Turdus merula" data-f="list.names"></textarea></label>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-h"><h2>Kald og hændelser</h2></div>
+      <div class="card-b form-grid">
+        <label>Mindst antal fund i træk <b data-val="consecutive"></b><input type="range" min="1" max="5" step="1" data-f="consecutive"></label>
+        <label>Mindst antal fund pr. art i optagelsen <b data-val="minHits"></b><input type="range" min="1" max="20" step="1" data-f="minHits"></label>
+        <label class="check"><input type="checkbox" data-f="merge"> Slå fund i træk sammen til én hændelse</label>
+        <label>Største pause inden for en hændelse <b data-val="mergeGap"></b> s<input type="range" min="0" max="10" step="0.5" data-f="mergeGap"></label>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-h"><h2>Lyd før modellen</h2><span class="small muted">gælder næste analyse</span></div>
+      <div class="card-b form-grid">
+        <label>Fjern brum under <b data-val="lowHz"></b> Hz <span class="muted small">(høj-pas i lydmotoren)</span><input type="range" min="0" max="3000" step="50" data-f="lowHz"></label>
+        <label>Fjern sus over <b data-val="highHz"></b> Hz <span class="muted small">(0 = fra)</span><input type="range" min="0" max="16000" step="250" data-f="highHz"></label>
+        <label>Overlap mellem lydstykker <b data-val="overlap"></b> s <span class="muted small">(flere chancer for at fange korte kald; tager længere)</span><input type="range" min="0" max="2.5" step="0.5" data-f="overlap"></label>
+        <div class="btn-line"><button class="btn btn-sm" type="button" data-reset>Nulstil alle filtre</button> <span class="small muted" data-saved></span></div>
+      </div>
+    </section>
+  </div>
+</main>
+{{foot}}
+</body>
+</html>

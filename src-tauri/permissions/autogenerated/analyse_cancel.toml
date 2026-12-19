@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-analyse-cancel"
+description = "Enables the analyse_cancel command without any pre-configured scope."
+commands.allow = ["analyse_cancel"]
+
+[[permission]]
+identifier = "deny-analyse-cancel"
+description = "Denies the analyse_cancel command without any pre-configured scope."
+commands.deny = ["analyse_cancel"]

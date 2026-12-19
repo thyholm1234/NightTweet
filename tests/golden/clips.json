@@ -1,0 +1,84 @@
+{
+ "xeno_canto": [
+  {
+   "xc": 607672,
+   "species": "Turdus iliacus",
+   "recordist": "Jarek Matusiak",
+   "licence": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+   "seconds": 11,
+   "country": "Poland"
+  },
+  {
+   "xc": 1188912,
+   "species": "Turdus philomelos",
+   "recordist": "Philippe Grange",
+   "licence": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "seconds": 8,
+   "country": "France"
+  },
+  {
+   "xc": 1191990,
+   "species": "Turdus merula",
+   "recordist": "Philippe Grange",
+   "licence": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "seconds": 6,
+   "country": "France"
+  },
+  {
+   "xc": 1190442,
+   "species": "Erithacus rubecula",
+   "recordist": "Philippe Grange",
+   "licence": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "seconds": 10,
+   "country": "France"
+  },
+  {
+   "xc": 1199005,
+   "species": "Melanitta nigra",
+   "recordist": "Stanislas Wroza",
+   "licence": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+   "seconds": 9,
+   "country": "France"
+  },
+  {
+   "xc": 1177931,
+   "species": "Actitis hypoleucos",
+   "recordist": "Philippe Grange",
+   "licence": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "seconds": 7,
+   "country": "France"
+  },
+  {
+   "xc": 1201718,
+   "species": "Pluvialis apricaria",
+   "recordist": "Le Louaver Manuel",
+   "licence": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+   "seconds": 10,
+   "country": "France"
+  },
+  {
+   "xc": 1172629,
+   "species": "Anthus trivialis",
+   "recordist": "Philippe Grange",
+   "licence": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "seconds": 9,
+   "country": "France"
+  },
+  {
+   "xc": 844555,
+   "species": "Ardea cinerea",
+   "recordist": "Martin Billard",
+   "licence": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+   "seconds": 10,
+   "country": "France"
+  },
+  {
+   "xc": 1201805,
+   "species": "Numenius arquata",
+   "recordist": "Le Louaver Manuel",
+   "licence": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+   "seconds": 5,
+   "country": "France"
+  }
+ ]
+}

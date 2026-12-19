@@ -1,0 +1,130 @@
+Setophaga ruticilla_American Redstart
+Spizelloides arborea_American Tree Sparrow
+Mniotilta varia_Black-and-white Warbler
+Setophaga caerulescens_Black-throated Blue Warbler
+Setophaga tigrina_Cape May Warbler
+Spizella passerina_Chipping Sparrow
+Setophaga pensylvanica_Chestnut-sided Warbler
+Geothlypis trichas_Common Yellowthroat
+Junco hyemalis_Dark-eyed Junco
+Catharus minimus_Gray-cheeked Thrush
+Catharus guttatus_Hermit Thrush
+Setophaga americana_Northern Parula
+Seiurus aurocapilla_Ovenbird
+Pheucticus ludovicianus_Rose-breasted Grosbeak
+Passerculus sandwichensis_Savannah Sparrow
+Catharus ustulatus_Swainson's Thrush
+Catharus fuscescens_Veery
+Zonotrichia albicollis_White-throated Sparrow
+Hylocichla mustelina_Wood Thrush
+Zonotrichia leucophrys_White-crowned Sparrow
+Cardellina canadensis_Canada Warbler
+Ammodramus savannarum_Grasshopper Sparrow
+Passerina cyanea_Indigo Bunting
+Cardellina pusilla_Wilson's Warbler
+Dolichonyx oryzivorus_Bobolink
+Parkesia noveboracensis_Northern Waterthrush
+Setophaga palmarum_Palm Warbler
+Geothlypis philadelphia_Mourning Warbler
+Setophaga coronata_Yellow-rumped Warbler
+Spizella pallida_Clay-colored Sparrow
+Setophaga citrina_Hooded Warbler
+Ammospiza leconteii_LeConte's Sparrow
+Spizella pusilla_Field Sparrow
+Piranga olivacea_Scarlet Tanager
+Coccyzus americanus_Yellow-billed Cuckoo
+Coccyzus erythropthalmus_Black-billed Cuckoo
+Nycticorax nycticorax_Black-crowned Night-Heron
+Pooecetes gramineus_Vesper Sparrow
+Ixobrychus exilis_Least Bittern
+Bartramia longicauda_Upland Sandpiper
+Botaurus lentiginosus_American Bittern
+Butorides virescens_Green Heron
+Geothlypis tolmiei_MacGillivray's Warbler
+Spiza americana_Dickcissel
+Anthus rubescens_American Pipit
+Turdus migratorius_American Robin
+Tringa melanoleuca_Greater Yellowlegs
+Calidris minutilla_Least Sandpiper
+Charadrius semipalmatus_Semipalmated Plover
+Limnodromus griseus_Short-billed Dowitcher
+Actitis macularius_Spotted Sandpiper
+Tringa solitaria_Solitary Sandpiper
+Calcarius lapponicus_Lapland Longspur
+Sitta canadensis_Red-breasted Nuthatch
+Setophaga castanea_Bay-breasted Warbler
+Setophaga striata_Blackpoll Warbler
+Setophaga virens_Black-throated Green Warbler
+Setophaga magnolia_Magnolia Warbler
+Leiothlypis ruficapilla_Nashville Warbler
+Leiothlypis peregrina_Tennessee Warbler
+Icterus galbula_Baltimore Oriole
+Catharus bicknelli_Bicknell's Thrush
+Pluvialis squatarola_Black-bellied Plover
+Setophaga fusca_Blackburnian Warbler
+Himantopus mexicanus_Black-necked Stilt
+Rynchops niger_Black Skimmer
+Passerina caerulea_Blue Grosbeak
+Spizella breweri_Brewer's Sparrow
+Setophaga nigrescens_Black-throated Gray Warbler
+Vermivora cyanoptera_Blue-winged Warbler
+Hydroprogne caspia_Caspian Tern
+Setophaga cerulea_Cerulean Warbler
+Sterna hirundo_Common Tern
+Oporornis agilis_Connecticut Warbler
+Sturnella magna_Eastern Meadowlark
+Sterna forsteri_Forster's Tern
+Passerella iliaca_Fox Sparrow
+Regulus satrapa_Golden-crowned Kinglet
+Zonotrichia atricapilla_Golden-crowned Sparrow
+Vermivora chrysoptera_Golden-winged Warbler
+Ardea herodias_Great Blue Heron
+Ardea alba_Great Egret
+Centronyx henslowii_Henslow's Sparrow
+Zonotrichia querula_Harris's Sparrow
+Setophaga occidentalis_Hermit Warbler
+Eremophila alpestris_Horned Lark
+Geothlypis formosa_Kentucky Warbler
+Charadrius vociferus_Killdeer
+Setophaga kirtlandii_Kirtland's Warbler
+Passerina amoena_Lazuli Bunting
+Chondestes grammacus_Lark Sparrow
+Tringa flavipes_Lesser Yellowlegs
+Melospiza lincolnii_Lincoln's Sparrow
+Numenius americanus_Long-billed Curlew
+Limnodromus scolopaceus_Long-billed Dowitcher
+Ammospiza nelsoni_Nelson's Sparrow
+Icterus spurius_Orchard Oriole
+Leiothlypis celata_Orange-crowned Warbler
+Passerina ciris_Painted Bunting
+Setophaga pinus_Pine Warbler
+Setophaga discolor_Prairie Warbler
+Protonotaria citrea_Prothonotary Warbler
+Calidris alba_Sanderling
+Ammospiza maritima_Seaside Sparrow
+Calcarius pictus_Smith's Longspur
+Plectrophenax nivalis_Snow Bunting
+Melospiza melodia_Song Sparrow
+Anthus spragueii_Sprague's Pipit
+Piranga rubra_Summer Tanager
+Limnothlypis swainsonii_Swainson's Warbler
+Setophaga townsendi_Townsend's Warbler
+Sturnella neglecta_Western Meadowlark
+Numenius phaeopus_Whimbrel
+Tringa semipalmata_Willet
+Gallinago delicata_Wilson's Snipe
+Helmitheros vermivorum_Worm-eating Warbler
+Nyctanassa violacea_Yellow-crowned Night-Heron
+Setophaga petechia_Yellow Warbler
+Setophaga dominica_Yellow-throated Warbler
+Melospiza georgiana_Swamp Sparrow
+Leiothlypis virginiae_Virginia's Warbler
+Egretta tricolor_Tricolored Heron
+Setophaga graciae_Grace's Warbler
+Bombycilla cedrorum_Cedar Waxwing
+Pluvialis dominica_American Golden-Plover
+Recurvirostra americana_American Avocet
+Haematopus palliatus_American Oystercatcher
+Calidris bairdii_Baird's Sandpiper
+Haematopus bachmani_Black Oystercatcher
+Calidris alpina_Dunlin

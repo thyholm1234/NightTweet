@@ -1,0 +1,20 @@
+# Nattræk server: the web app, accounts and each person's synced data. Analysis runs in the browser; audio stays on
+# the person's computer.
+#   scripts/nighttweet-token.sh       # data folder, start, and the admin token (or: docker compose up -d)
+#   NIGHTTWEET_TAG=edge docker compose up -d   # newest main build until the first release tags latest
+# Behind an HTTPS proxy add "--secure-cookie" to the command.
+services:
+  nattraek:
+    build: .
+    image: ghcr.io/thyholm1234/nighttweet:${NIGHTTWEET_TAG:-latest}
+    ports: ["${PORT:-8765}:8765"]
+    environment:
+      NATTRAEK_BIND: 0.0.0.0:8765
+    volumes:
+      - ./data:/data
+    command: ["serve"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    restart: unless-stopped

@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+
+jobs:
+  rust:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Tauri system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev
+      - name: Toolchain (from rust-toolchain.toml)
+        run: rustup show
+      - uses: Swatinem/rust-cache@v2
+      # the web build first: src-tauri embeds ../dist at compile time (tauri::generate_context!)
+      - name: Build dsp.wasm and the web app
+        run: python3 build.py
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo clippy -p nattraek-dsp --target wasm32-unknown-unknown --features wasm-abi -- -D warnings
+      - run: cargo test --workspace
+      - name: dsp.wasm gives the same output as the committed one
+        run: |
+          git show HEAD:src/assets/wasm/dsp.wasm > /tmp/committed.wasm
+          node tools/dsp-vectors/vectors.mjs /tmp/committed.wasm > /tmp/a.json
+          node tools/dsp-vectors/vectors.mjs src/assets/wasm/dsp.wasm > /tmp/b.json
+          diff /tmp/a.json /tmp/b.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          retention-days: 3
+
+  golden:
+    # native scores against the TF.js reference, from Rust (CPU execution provider)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Models (the release of models/manifest.json; waits while the Models workflow publishes a new one)
+        run: python3 tools/fetch_models.py --wait 2700
+      - run: rustup show
+      - uses: Swatinem/rust-cache@v2
+      - name: ONNX Runtime (CPU)
+        run: echo "NATTRAEK_ORT_DYLIB=$(python3 tools/fetch_ort.py cpu --print-path)" >> "$GITHUB_ENV"
+      - name: Golden test, engine test and server tests (real models, CPU)
+        run: |
+          cargo test -p nattraek-core --release -- --nocapture
+          cargo test -p nattraek-server --release
+        env:
+          NATTRAEK_GOLDEN_REQUIRED: "1"
+
+  e2e-server:
+    # the web app served by `nattraek serve`: login, upload, analysis on the server, CSP, cross-origin isolation
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Models (the release of models/manifest.json; waits while the Models workflow publishes a new one)
+        run: python3 tools/fetch_models.py --wait 2700
+      - run: rustup show
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: ONNX Runtime (CPU)
+        run: echo "NATTRAEK_ORT_DYLIB=$(python3 tools/fetch_ort.py cpu --print-path)" >> "$GITHUB_ENV"
+      - run: cargo build -p nattraek-headless
+      - run: python3 build.py
+      - run: npx playwright test
+        env:
+          NATTRAEK_E2E_SERVER: "1"   # server.spec.js must run here, not skip
+
+  supply-chain:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check advisories licenses bans sources
+      - name: cargo audit
+        run: |
+          cargo install --locked cargo-audit
+          cargo audit
+
+  web:
+    runs-on: ubuntu-22.04
+    needs: rust
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Browser path without a native engine
+        run: npx playwright test

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-analyse-result"
+description = "Enables the analyse_result command without any pre-configured scope."
+commands.allow = ["analyse_result"]
+
+[[permission]]
+identifier = "deny-analyse-result"
+description = "Denies the analyse_result command without any pre-configured scope."
+commands.deny = ["analyse_result"]

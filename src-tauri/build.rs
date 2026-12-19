@@ -1,0 +1,39 @@
+fn main() {
+    // Own commands get generated allow-*/deny-* permissions, which capabilities/main.json grants to the window.
+    tauri_build::try_build(
+        tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(&[
+            "engine_status",
+            "models_list",
+            "model_labels",
+            "files_pick",
+            "files_forget",
+            "files_startup",
+            "audio_info",
+            "audio_read",
+            "analyse_start",
+            "analyse_cancel",
+            "analyse_result",
+            "analyse_embeddings",
+            "engine_benchmark",
+            "server_start",
+            "server_stop",
+            "server_status",
+            "server_reset_token",
+            "update_check",
+            "update_install",
+            "settings_get",
+            "settings_set",
+            "selftest_report",
+            "gpu_pack_status",
+            "gpu_pack_install",
+            "gpu_pack_cancel",
+            "gpu_pack_remove",
+            "model_downloads",
+            "model_install",
+            "model_install_cancel",
+            "model_remove",
+            "geo_scores",
+        ])),
+    )
+    .expect("tauri build");
+}

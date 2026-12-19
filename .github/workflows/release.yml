@@ -1,0 +1,128 @@
+name: Release
+
+# A tag v* builds signed installers for every platform and attaches them, with the updater manifests, to a DRAFT
+# release. Nothing is published until a person has looked at it and pressed the button.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # One installer per platform (ADR-015): the GPU build of ONNX Runtime also holds the CPU provider, so the same
+          # app uses TensorRT/CUDA when the NVIDIA libraries are installed and the CPU otherwise.
+          - { name: linux, os: ubuntu-22.04, variant: standard, ort: cuda12, features: "cuda,tensorrt", bundles: "appimage,deb,rpm" }
+          - { name: windows, os: windows-latest, variant: standard, ort: win-cuda12, features: "cuda,tensorrt", bundles: "nsis,msi" }
+          - { name: macos, os: macos-15, variant: standard, ort: osx-arm64, features: "coreml", bundles: "dmg,app" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: rustup show
+      - uses: Swatinem/rust-cache@v2
+      - name: Linux system packages
+        if: startsWith(matrix.os, 'ubuntu')
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf
+      - name: Web app
+        run: python3 build.py
+      - name: Models (the release of models/manifest.json, checksum-verified)
+        run: python3 tools/fetch_models.py --wait 2700
+      - name: ONNX Runtime ${{ matrix.ort }}
+        run: python3 tools/fetch_ort.py ${{ matrix.ort }}
+      - name: Resources and updater channel for this variant
+        shell: python
+        env:
+          VARIANT: ${{ matrix.variant }}
+          ORT: ${{ matrix.ort }}
+          REPO: ${{ github.repository }}
+          PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
+        run: |
+          import json, os, pathlib
+          bundle = json.loads(pathlib.Path("src-tauri/tauri.bundle.conf.json").read_text())
+          del bundle["bundle"]["resources"]["../.ort/cpu/lib/*"]
+          bundle["bundle"]["resources"][f"../.ort/{os.environ['ORT']}/lib/*"] = "ort/"
+          # updater artifacts need plugins.updater, so only with the key (else Tauri stops: "plugins > updater doesn't exist")
+          if os.environ.get("PUBKEY"):
+              bundle["bundle"]["createUpdaterArtifacts"] = True
+              bundle["plugins"] = {"updater": {
+                  "pubkey": os.environ["PUBKEY"],
+                  "endpoints": [f"https://github.com/{os.environ['REPO']}/releases/latest/download/latest-{os.environ['VARIANT']}.json"],
+              }}
+          pathlib.Path("src-tauri/tauri.release.conf.json").write_text(json.dumps(bundle, indent=1))
+      - name: Tauri CLI
+        run: cargo install tauri-cli --version "^2" --locked
+      - name: Build installers
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # macOS: Developer ID + notarisation (skipped when the secrets are not set)
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        shell: bash
+        run: |
+          FEATURES="${{ matrix.features }}"
+          if [ -n "${{ vars.TAURI_UPDATER_PUBKEY }}" ]; then FEATURES="${FEATURES:+$FEATURES,}updater"; fi
+          cd src-tauri
+          cargo tauri build --config tauri.release.conf.json --bundles ${{ matrix.bundles }} ${FEATURES:+--features "$FEATURES"}
+      - name: Collect
+        shell: bash
+        run: |
+          mkdir -p out
+          find target/release/bundle -type f \( -name "*.exe" -o -name "*.msi" -o -name "*.deb" -o -name "*.rpm" -o -name "*.AppImage" -o -name "*.dmg" -o -name "*.tar.gz" -o -name "*.sig" \) -exec cp {} out/ \;
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ matrix.name }}
+          path: out/*
+          if-no-files-found: error
+
+  publish:
+    # a manual run (workflow_dispatch) only builds; the draft release needs a v* tag
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: installers-*
+          path: artifacts
+      - name: Updater manifests (one channel per variant)
+        run: |
+          mkdir -p artifacts/standard manifests
+          cp artifacts/installers-*/* artifacts/standard/
+          VERSION="${GITHUB_REF_NAME#v}"
+          python3 tools/release/make_latest.py --version "$VERSION" --notes "Se udgivelsen på GitHub" \
+            --repo "$GITHUB_REPOSITORY" --tag "$GITHUB_REF_NAME" \
+            --variant standard=artifacts/standard --out manifests || echo "no signed installers: manifests skipped"
+      - name: Checksums
+        run: |
+          cd artifacts && find installers-* -type f ! -name "*.sig" -exec sha256sum {} \; | sed 's#installers-[^/]*/##' > ../SHA256SUMS.txt
+      - name: Draft release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          generate_release_notes: true
+          files: |
+            artifacts/installers-*/*
+            manifests/*.json
+            SHA256SUMS.txt

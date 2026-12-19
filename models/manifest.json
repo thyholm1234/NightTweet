@@ -1,0 +1,197 @@
+{
+ "version": 1,
+ "models": [
+  {
+   "id": "birdnet-v2.4",
+   "name": "BirdNET V2.4",
+   "kind": "classifier",
+   "sample_rate": 48000,
+   "window_samples": 144000,
+   "classes": 6522,
+   "labels": "birdnet-v2.4.labels.txt",
+   "labels_sha256": "c3cf2b17268c63dd13c1d4609dc7bb7b486dec1cc8eeca62b31744f743ef55f5",
+   "output": "probabilities",
+   "inputs": [
+    "audio"
+   ],
+   "outputs": [
+    "scores",
+    "embeddings"
+   ],
+   "files": [
+    {
+     "precision": "fp32",
+     "file": "birdnet-v2.4.fp32.onnx",
+     "sha256": "2c61fa6a61fa6c1dbbb2ef2a578b29a1b2bc9bb1d11372cae390ce2221613452",
+     "bytes": 53562201
+    },
+    {
+     "precision": "fp16",
+     "file": "birdnet-v2.4.fp16.onnx",
+     "sha256": "339f3a9d2c910547622a611d5c70773196aa6258a668f5dc0f41d57ba29e69d4",
+     "bytes": 28056454
+    }
+   ],
+   "licence": "CC BY-NC-SA 4.0",
+   "source": "BirdNET GLOBAL 6K V2.4 (Cornell Lab of Ornithology / TU Chemnitz); TF.js export via Chirpity",
+   "embeddings": 1024
+  },
+  {
+   "id": "chirpity-nocmig-2024-12",
+   "name": "Chirpity Nocmig (2024-12)",
+   "kind": "classifier",
+   "sample_rate": 24000,
+   "window_samples": 72000,
+   "classes": 431,
+   "labels": "chirpity-nocmig-2024-12.labels.txt",
+   "labels_sha256": "0ecda35c79f265ed53167b2ce8dbcee1d05abe0de5340c9403aecd8ef51dbc3c",
+   "output": "probabilities",
+   "inputs": [
+    "audio"
+   ],
+   "outputs": [
+    "scores"
+   ],
+   "files": [
+    {
+     "precision": "fp32",
+     "file": "chirpity-nocmig-2024-12.fp32.onnx",
+     "sha256": "af43247bb5f2eac52bc47797a7c44b6a0a2691add56133e00f2499e7c1e0c89c",
+     "bytes": 26600162
+    },
+    {
+     "precision": "fp16",
+     "file": "chirpity-nocmig-2024-12.fp16.onnx",
+     "sha256": "3c9c17966760ea3736447e0997f493f934775c335f07675783f7411a37de288b",
+     "bytes": 13857975
+    }
+   ],
+   "licence": "CC BY-NC-SA 4.0",
+   "source": "Chirpity (Mattk70/Chirpity-Electron)"
+  },
+  {
+   "id": "chirpity-nocmig-2023-05",
+   "name": "Chirpity Nocmig (2023-05)",
+   "kind": "classifier",
+   "sample_rate": 24000,
+   "window_samples": 72000,
+   "classes": 408,
+   "labels": "chirpity-nocmig-2023-05.labels.txt",
+   "labels_sha256": "fa15573d980fc43b4cbe3c0d7139fc27c064a896ce3a823ad537414999f431c6",
+   "output": "probabilities",
+   "inputs": [
+    "audio"
+   ],
+   "outputs": [
+    "scores"
+   ],
+   "files": [
+    {
+     "precision": "fp32",
+     "file": "chirpity-nocmig-2023-05.fp32.onnx",
+     "sha256": "635dfa8759dcd60058b624c4036a95fcf6c131d48d0ff4eea035173c99eeda82",
+     "bytes": 26482308
+    },
+    {
+     "precision": "fp16",
+     "file": "chirpity-nocmig-2023-05.fp16.onnx",
+     "sha256": "793f82e70f2500d0aa4c5b64d8947ff8fcf94d7ff809d35ec4aa0374fa0bd4a7",
+     "bytes": 13799049
+    }
+   ],
+   "licence": "CC BY-NC-SA 4.0",
+   "source": "Chirpity (Mattk70/Chirpity-Electron)"
+  },
+  {
+   "id": "frognet-v1.0.2",
+   "name": "FrogNET 1.0.2",
+   "kind": "classifier",
+   "sample_rate": 48000,
+   "window_samples": 144000,
+   "classes": 6548,
+   "labels": "frognet-v1.0.2.labels.txt",
+   "labels_sha256": "a1ffd87eb97cb5a3ed1632e146a49138d645b4be69c874504a00c6087c7f3f2c",
+   "output": "probabilities",
+   "inputs": [
+    "audio"
+   ],
+   "outputs": [
+    "scores",
+    "embeddings"
+   ],
+   "files": [
+    {
+     "precision": "fp32",
+     "file": "frognet-v1.0.2.fp32.onnx",
+     "sha256": "21f760053e28b05410788b560858c841a048887d5f8ee83591b5ee7561fc1922",
+     "bytes": 54109253
+    },
+    {
+     "precision": "fp16",
+     "file": "frognet-v1.0.2.fp16.onnx",
+     "sha256": "dc604fe6204e8a10568eaf316ea512a6ffa7e1248d3e7ae4fa2d5931c122abf6",
+     "bytes": 28330691
+    }
+   ],
+   "licence": "CC BY-NC-SA 4.0",
+   "source": "FrogNET 1.0.2 (Chirpity, chirpity.net): BirdNET V2.4 with a head for European amphibians",
+   "embeddings": 1024
+  },
+  {
+   "id": "nighthawk-v0.3.1",
+   "name": "Nighthawk 0.3.1",
+   "kind": "classifier",
+   "sample_rate": 22050,
+   "window_samples": 22050,
+   "classes": 130,
+   "labels": "nighthawk-v0.3.1.labels.txt",
+   "labels_sha256": "bfdd9a09833095e920f451db4b5f9c495c1e7027336c9fe9dd366378d2a65054",
+   "output": "probabilities",
+   "inputs": [
+    "audio"
+   ],
+   "outputs": [
+    "scores"
+   ],
+   "files": [
+    {
+     "precision": "fp32",
+     "file": "nighthawk-v0.3.1.fp32.onnx",
+     "sha256": "9634aa81ad6fd4d4659d6f3ac6f78ad5448e098a184f06adb08d8f6b4e0bc662",
+     "bytes": 86703436
+    }
+   ],
+   "licence": "CC BY-NC 4.0",
+   "source": "Nighthawk 0.3.1 (Van Doren et al., github.com/bmvandoren/Nighthawk)"
+  },
+  {
+   "id": "birdnet-geo-v2.4",
+   "name": "BirdNET geomodel V2.4",
+   "kind": "geo",
+   "sample_rate": 0,
+   "window_samples": 0,
+   "classes": 6522,
+   "labels": "birdnet-geo-v2.4.labels.txt",
+   "labels_sha256": "c3cf2b17268c63dd13c1d4609dc7bb7b486dec1cc8eeca62b31744f743ef55f5",
+   "output": "probabilities",
+   "inputs": [
+    "meta"
+   ],
+   "outputs": [
+    "scores"
+   ],
+   "files": [
+    {
+     "precision": "fp32",
+     "file": "birdnet-geo-v2.4.fp32.onnx",
+     "sha256": "e69b9d1dfbddce8d280bc6f44794069980af0ba08e9ed18c53e654c89b57baf8",
+     "bytes": 14119293
+    }
+   ],
+   "licence": "CC BY-NC-SA 4.0",
+   "source": "BirdNET GLOBAL 6K V2.4 MData model (Cornell Lab of Ornithology / TU Chemnitz)",
+   "companion_of": "birdnet-v2.4",
+   "ep": "cpu"
+  }
+ ]
+}

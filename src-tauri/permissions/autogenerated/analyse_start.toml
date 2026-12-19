@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-analyse-start"
+description = "Enables the analyse_start command without any pre-configured scope."
+commands.allow = ["analyse_start"]
+
+[[permission]]
+identifier = "deny-analyse-start"
+description = "Denies the analyse_start command without any pre-configured scope."
+commands.deny = ["analyse_start"]

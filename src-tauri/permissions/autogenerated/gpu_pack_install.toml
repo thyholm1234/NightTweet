@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-gpu-pack-install"
+description = "Enables the gpu_pack_install command without any pre-configured scope."
+commands.allow = ["gpu_pack_install"]
+
+[[permission]]
+identifier = "deny-gpu-pack-install"
+description = "Denies the gpu_pack_install command without any pre-configured scope."
+commands.deny = ["gpu_pack_install"]

@@ -1,0 +1,13 @@
+{
+  "bundle": {
+    "resources": {
+      "../models/manifest.json": "models/manifest.json",
+      "../models/*.onnx": "models/",
+      "../models/*.labels.txt": "models/",
+      "../.ort/cpu/lib/*": "ort/",
+      "../dist/": "web/",
+      "../LICENSE": "LICENSE.txt",
+      "../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.txt"
+    }
+  }
+}

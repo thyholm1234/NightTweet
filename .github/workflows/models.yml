@@ -1,0 +1,82 @@
+name: Models
+
+# Converts and validates the engine's ONNX models and checks that they match the committed models/manifest.json.
+# On main the files go to the release models-<manifest hash>, where tools/fetch_models.py fetches them for CI, the
+# installers and local builds (ADR-020).
+on:
+  workflow_dispatch:
+  push:
+    paths: ["tools/convert/**", "tools/golden/**", "tests/golden/**", "src/assets/models/**", "models/manifest.json",
+            "tools/fetch_models.py", ".github/workflows/models.yml"]
+  pull_request:
+    paths: ["tools/convert/**", "tools/golden/**", "tests/golden/**", "src/assets/models/**", "models/manifest.json",
+            "tools/fetch_models.py", ".github/workflows/models.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  convert:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: tools/convert/requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Tools
+        run: |
+          python -m venv tools/convert/.venv
+          tools/convert/.venv/bin/pip install -r tools/convert/requirements.txt
+          npm ci
+      - name: TF.js reference (also caches the resampled audio)
+        run: node tools/golden/reference.mjs
+      - name: Reference must match the committed one (3e-4, constant windows 2e-2; TensorFlow differs between CPUs)
+        run: |
+          python3 tools/golden/compare_reference.py tests/golden/expected --tol 3e-4 --const-tol 2e-2
+          git checkout tests/golden/expected
+      - name: Convert and validate (CPU)
+        run: tools/convert/run.sh tools/convert/build_models.py --out models
+      - name: Files must match the committed manifest (reproducible build)
+        run: git diff --exit-code models/manifest.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: models
+          path: |
+            models/*.onnx
+            models/*.labels.txt
+            models/manifest.json
+          retention-days: 30
+
+  publish:
+    needs: convert
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: models
+          path: models
+      - name: Release models-<manifest hash> (once per manifest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --exit-code models/manifest.json
+          tag=$(python3 tools/fetch_models.py --tag)
+          if gh release view "$tag" >/dev/null 2>&1; then echo "$tag exists"; exit 0; fi
+          gh release create "$tag" models/*.onnx models/*.labels.txt models/manifest.json \
+            --target "$GITHUB_SHA" --prerelease --latest=false --title "Modeller ($tag)" \
+            --notes "ONNX-modellerne til Nattræks motor, bygget og valideret af Models-workflowet fra $GITHUB_SHA. Hent dem med \`python3 tools/fetch_models.py\`, som kontrollerer hver fil mod models/manifest.json. Licenser (kun ikke-kommerciel brug): BirdNET V2.4, Chirpity Nocmig og FrogNET CC BY-NC-SA 4.0, Nighthawk CC BY-NC 4.0. Filerne er bearbejdede: konverteret fra TF.js/TFLite/SavedModel til ONNX, med modellens spektrogram-forbehandling bygget ind. Kilder, ophavspersoner og ændringer: THIRD_PARTY_NOTICES.md i repoet."
+          # the files as published must match the manifest
+          rm -f models/*.onnx models/*.labels.txt
+          python3 tools/fetch_models.py

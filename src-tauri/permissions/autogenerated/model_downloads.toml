@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-model-downloads"
+description = "Enables the model_downloads command without any pre-configured scope."
+commands.allow = ["model_downloads"]
+
+[[permission]]
+identifier = "deny-model-downloads"
+description = "Denies the model_downloads command without any pre-configured scope."
+commands.deny = ["model_downloads"]
