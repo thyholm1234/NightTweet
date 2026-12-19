@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>dk.nattraek.app</id>
+  <name>Nattræk</name>
+  <summary>Analyse af natlige fuglekald (nocmig)</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-or-later</project_license>
+  <developer id="io.github.thyholm1234">
+    <name>Christian Vemmelund Helligsø</name>
+  </developer>
+  <description>
+    <p>Nattræk analyserer natoptagelser af trækkende fugle. Optagelsen vises som flere rækker spektrogram, modeller som BirdNET, Chirpity Nocmig, FrogNET, Nighthawk og Perch finder kaldene, og du taster fuglene ind, mens du lytter. Til sidst tælles natten op før og efter midnat og time for time, klar til Trektellen.</p>
+    <p>Lydfilerne forlader aldrig din computer. Modellerne hentes første gang, de bruges. På et NVIDIA-grafikkort kan programmet hente CUDA-understøttelse.</p>
+    <p>Modellerne BirdNET V2.4, Chirpity Nocmig og FrogNET er CC BY-NC-SA 4.0 og Nighthawk CC BY-NC 4.0: kun ikke-kommerciel brug.</p>
+  </description>
+  <launchable type="desktop-id">dk.nattraek.app.desktop</launchable>
+  <url type="homepage">https://github.com/thyholm1234/NightTweet</url>
+  <url type="bugtracker">https://github.com/thyholm1234/NightTweet/issues</url>
+  <url type="vcs-browser">https://github.com/thyholm1234/NightTweet</url>
+  <categories>
+    <category>Science</category>
+    <category>Audio</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

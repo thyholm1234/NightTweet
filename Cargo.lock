@@ -2595,7 +2595,7 @@ checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
 
 [[package]]
 name = "nattraek-core"
-version = "2.0.0-alpha.1"
+version = "2.0.0-alpha.2"
 dependencies = [
  "flate2",
  "hex",
@@ -2620,7 +2620,7 @@ dependencies = [
 
 [[package]]
 name = "nattraek-desktop"
-version = "2.0.0-alpha.1"
+version = "2.0.0-alpha.2"
 dependencies = [
  "log",
  "nattraek-core",
@@ -2643,14 +2643,14 @@ dependencies = [
 
 [[package]]
 name = "nattraek-dsp"
-version = "2.0.0-alpha.1"
+version = "2.0.0-alpha.2"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "nattraek-headless"
-version = "2.0.0-alpha.1"
+version = "2.0.0-alpha.2"
 dependencies = [
  "clap",
  "hex",
@@ -2665,7 +2665,7 @@ dependencies = [
 
 [[package]]
 name = "nattraek-server"
-version = "2.0.0-alpha.1"
+version = "2.0.0-alpha.2"
 dependencies = [
  "argon2",
  "axum",

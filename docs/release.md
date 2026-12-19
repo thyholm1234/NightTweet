@@ -18,10 +18,11 @@ Hvilken pakke passer til hvilken distribution:
 | --- | --- |
 | Ubuntu, Debian, Linux Mint, Pop!_OS, elementary | `.deb` (`sudo apt install ./Nattraek_*.deb`) |
 | Fedora, RHEL, Rocky/AlmaLinux, openSUSE | `.rpm` (`sudo dnf install ./Nattraek-*.rpm`) |
+| Alle distributioner med Flatpak | `.flatpak` (`flatpak install --user Nattraek-*.flatpak`; henter selv GNOME-runtimen fra Flathub) |
 | Arch, Manjaro og andre | AppImage (gøres kørbar og startes direkte) |
 | Windows 10/11 | `.exe` (anbefalet; henter selv WebView2, hvis det mangler) eller `.msi` |
 
-`.deb` og `.rpm` bruger systemets WebKitGTK og er derfor små. AppImage medbringer WebKitGTK og er større. Release-workflowet fejler, hvis en installer bliver større end 200 MB.
+`.deb`, `.rpm` og `.flatpak` bruger WebKitGTK fra systemet eller GNOME-runtimen og er derfor små. Flatpak-pakken laves ud fra `.deb`-filen af `packaging/flatpak/build-flatpak.sh` (GNOME 51-runtimen, ADR-027). AppImage medbringer WebKitGTK og er større. Release-workflowet fejler, hvis en installer bliver større end 200 MB.
 
 **Model-udgivelsen skal blive liggende.** Installerne henter modellerne fra udgivelsen, der svarer til deres `manifest.json`. Slettes den, kan de installerede programmer ikke hente modeller.
 

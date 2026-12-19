@@ -107,11 +107,19 @@ jobs:
           if [ -n "${{ vars.TAURI_UPDATER_PUBKEY }}" ]; then FEATURES="${FEATURES:+$FEATURES,}updater"; fi
           cd src-tauri
           cargo tauri build --config tauri.release.conf.json --bundles ${{ matrix.bundles }} ${FEATURES:+--features "$FEATURES"}
+      - name: Flatpak (repackaged from the .deb, GNOME 51 runtime)
+        if: matrix.name == 'linux'
+        shell: bash
+        run: |
+          sudo apt-get install -y flatpak
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flathub org.gnome.Platform//51
+          packaging/flatpak/build-flatpak.sh "$(ls target/release/bundle/deb/*.deb | head -1)" target/release/bundle/flatpak
       - name: Collect
         shell: bash
         run: |
           mkdir -p out
-          find target/release/bundle -type f \( -name "*.exe" -o -name "*.msi" -o -name "*.deb" -o -name "*.rpm" -o -name "*.AppImage" -o -name "*.dmg" -o -name "*.tar.gz" -o -name "*.sig" \) -exec cp {} out/ \;
+          find target/release/bundle -type f \( -name "*.exe" -o -name "*.msi" -o -name "*.deb" -o -name "*.rpm" -o -name "*.AppImage" -o -name "*.flatpak" -o -name "*.dmg" -o -name "*.tar.gz" -o -name "*.sig" \) -exec cp {} out/ \;
           ls -la out
           # the installers must stay small (ADR-025): models and the CUDA runtime are fetched by the app
           for f in out/*; do s=$(wc -c < "$f"); if [ "$s" -gt 200000000 ]; then echo "::error::$f is $s bytes"; exit 1; fi; done

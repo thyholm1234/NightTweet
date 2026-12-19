@@ -104,6 +104,7 @@ Hent installeren til din platform under [Releases](https://github.com/thyholm123
 | --- | --- |
 | Ubuntu, Debian, Mint, Pop!_OS | `.deb`: `sudo apt install ./Nattraek_*.deb` |
 | Fedora, RHEL, Rocky, openSUSE | `.rpm`: `sudo dnf install ./Nattraek-*.rpm` |
+| Alle med Flatpak | `.flatpak`: `flatpak install --user Nattraek-*.flatpak` |
 | Arch, Manjaro og andre | AppImage: gør filen kørbar og start den |
 
 Windows: `.exe` (henter selv WebView2, hvis det mangler) eller `.msi`.
