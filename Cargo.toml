@@ -51,7 +51,7 @@ argon2 = "0.5"
 rand = "0.9"
 png = "0.17"
 futures-util = "0.3"
-reqwest = { version = "0.12", default-features = false, features = ["json", "cookies", "stream"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "cookies", "stream"] }
 tokio-tungstenite = "0.27"
 tempfile = "3"
 qrcode = { version = "0.14", default-features = false, features = ["svg"] }
