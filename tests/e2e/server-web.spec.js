@@ -62,6 +62,7 @@ test("a night analysed in the browser is stored in the account and shown in anot
   expect(name.native).toBeNull();
   await a.locator("#file-in").setInputFiles(path.join(root, "tests/golden/clips/bird09_cinerea.wav"));
   await expect(a.locator("[data-fname]")).toHaveText("bird09_cinerea.wav");
+  await a.locator(".start-dlg button[value=ok]").click();   // approve the start time read from the file
   await a.locator("[data-analyse]").click();
   await expect(a.locator("[data-prog-text]")).toContainText("Færdig", { timeout: 150_000 });
   // analysed by the browser, not by a server engine

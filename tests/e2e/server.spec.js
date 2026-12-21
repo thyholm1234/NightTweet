@@ -63,6 +63,7 @@ test("a recording is uploaded and analysed on the server", async ({ page }) => {
   await expect(page.locator("[data-fname]")).toContainText("demo", { timeout: 20_000 });   // the page has started (the demo night is open)
   await page.locator("[data-file-in]").setInputFiles(path.join(root, "tests/golden/clips/bird01_iliacus.wav"));
   await expect(page.locator("[data-fname]")).toHaveText("bird01_iliacus.wav", { timeout: 20_000 });   // opened (not the demo night)
+  await page.locator(".start-dlg button[value=ok]").click();   // approve the start time read from the file
   await page.locator("[data-analyse]").click();
   await expect(page.locator("[data-prog-text]")).toContainText(/Færdig: \d+ fund/, { timeout: 60_000 });
   await expect(page.locator("[data-prog-text]")).toContainText("server:");

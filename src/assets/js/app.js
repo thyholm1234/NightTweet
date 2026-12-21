@@ -43,8 +43,7 @@ const CACHE_MAX = 48;
 const el = {
   rows: $("[data-rows]"), scroll: $("[data-rows-scroll]"), empty: $("[data-empty]"), navbar: $("[data-navbar]"),
   page: $("[data-page]"), pos: $("[data-pos]"), goto: $("[data-goto]"),
-  fname: $("[data-fname]"), finfo: $("[data-finfo]"), start: $("[data-start]"), startSrc: $("[data-start-src]"), startReset: $("[data-start-reset]"),
-  wall: $("[data-wall]"), off: $("[data-off]"), form: $("[data-entry-form]"), sp: $("[data-sp]"), calls: $("[data-calls]"), birds: $("[data-birds]"), note: $("[data-note]"),
+  fname: $("[data-fname]"), wall: $("[data-wall]"), off: $("[data-off]"), form: $("[data-entry-form]"), sp: $("[data-sp]"), calls: $("[data-calls]"), birds: $("[data-birds]"), note: $("[data-note]"),
   entries: $("[data-entries]"), recent: $("[data-recent]"),
   detTable: $("[data-det-table]"), detEmpty: $("[data-det-empty]"), detCount: $("[data-det-count]"), detHidden: $("[data-det-hidden]"),
   prog: $("[data-prog]"), progText: $("[data-prog-text]"), cancel: $("[data-cancel]"), play: $("[data-play]"),
@@ -123,7 +122,7 @@ async function openSource(src, quiet) {
   S.src = src;
   S.sel = null; S.emb = null; S.similar = [];
   { const k = recordingKey(src); getEmbeddings(k).then((e) => { if (e && S.key === k) S.emb = e; }).catch(() => {}); }
-  if (selEl.bar) selEl.bar.hidden = true;
+  if (selEl.bar) setSelection(null);
   S.key = recordingKey(src);
   const saved = store.get(recKey(), null);
   S.auto = detectStart(src);
@@ -133,9 +132,13 @@ async function openSource(src, quiet) {
   S.dets = (saved && saved.dets) || [];
   S.page = Math.min((saved && saved.page) || 0, pageCount() - 1);
   S.cursor = saved && saved.cursor != null ? saved.cursor : null;
-  el.fname.textContent = src.name;
-  el.fname.title = src.name;
-  el.finfo.innerHTML = `<b>${fmtDuration(src.duration)}</b> · ${(src.sampleRate / 1000).toFixed(1).replace(".0", "")} kHz · ${esc(src.format || "")}`;
+  el.fname.textContent = src.name; el.fname.title = src.name;
+  // a recording opened for the first time: the person approves (or corrects) the start time before anything is
+  // stored, since clock times, hour totals and eBird dates all hang on it. Not during "Find fugle i alle filer".
+  if (!saved && src.kind !== "demo" && !analysisCtl) {
+    const d = await askStart(src);
+    if (d) { S.start = d; S.manualStart = d.getTime() !== S.auto.date.getTime(); }
+  }
   showStart();
   el.empty.hidden = true;
   el.rows.hidden = false;
@@ -152,29 +155,56 @@ async function openSource(src, quiet) {
 }
 /** "Opened …", and a warning when the start time could not be read from the file. */
 function openedToast(name) {
-  if (!S.manualStart && S.auto.guess) toast(`Åbnet: ${name}. Starttiden er et gæt (${S.auto.source}) – ret den ved “Start”, hvis den er forkert.`, 7000);
+  if (!S.manualStart && S.auto.guess) toast(`Åbnet: ${name}. Starttiden er et gæt (${S.auto.source}) – ret den under “Starttid …”, hvis den er forkert.`, 7000);
   else toast(`Åbnet: ${name}`);
 }
 
+const startBtn = $("[data-start-edit]");
 function showStart() {
-  el.start.value = toLocalInput(S.start);
-  el.startSrc.textContent = S.manualStart ? "sat manuelt" : S.auto.source;
-  el.startSrc.classList.toggle("manual", S.manualStart);
+  if (!startBtn) return;
   const guess = !S.manualStart && !!S.auto.guess;
-  el.startSrc.classList.toggle("guess", guess);
-  el.startSrc.title = guess ? "Starttiden kunne ikke læses i filen. Ret den i feltet til venstre, så klokkeslæt, timetal og eBird-datoer passer." : "";
-  el.startReset.hidden = !S.manualStart;
+  startBtn.classList.toggle("is-guess", guess);
+  startBtn.title = `Optagelsen starter ${fmtDate(S.start)} ${fmtClock(S.start)} (${S.manualStart ? "sat manuelt" : S.auto.source}). Klik for at rette.`;
 }
-el.start.addEventListener("change", () => {
-  const d = fromLocalInput(el.start.value);
-  if (!d) return;
-  S.start = d; S.manualStart = true;
+/** Ask the person to approve the recording's start time; resolves to the chosen Date, or null to keep the found one. */
+function askStart(src, { title = "Godkend starttidspunkt" } = {}) {
+  const auto = detectStart(src);
+  const cur = S.src === src && S.start ? S.start : auto.date;
+  return new Promise((resolve) => {
+    const dlg = document.createElement("dialog");
+    dlg.className = "mode-dlg start-dlg";
+    dlg.setAttribute("aria-labelledby", "start-h");
+    dlg.innerHTML = `<form method="dialog">
+      <h2 id="start-h">${esc(title)}</h2>
+      <p class="start-file"><b>${esc(src.name)}</b><br><span class="muted">${fmtDuration(src.duration)} · ${(src.sampleRate / 1000).toFixed(1).replace(".0", "")} kHz${src.format ? " · " + esc(src.format) : ""}</span></p>
+      <label class="start-l">Optagelsen startede
+        <input class="input mono" type="datetime-local" step="1" required data-start-in></label>
+      <p class="small ${auto.guess ? "start-guess" : "muted"}">${auto.guess
+        ? `Tiden kunne ikke læses i filen – den er et gæt (${esc(auto.source)}). Ret den, så klokkeslæt, timetal og eBird-datoer passer.`
+        : `Fundet i ${esc(auto.source)}: ${fmtDate(auto.date)} ${fmtClock(auto.date)}.`}</p>
+      <div class="mode-foot">
+        <button class="btn btn-sm" type="button" data-start-auto>Brug den fundne tid</button>
+        <button class="btn btn-sm btn-primary" value="ok">Godkend</button>
+      </div>
+    </form>`;
+    document.body.appendChild(dlg);
+    const inp = $("[data-start-in]", dlg);
+    inp.value = toLocalInput(cur);
+    $("[data-start-auto]", dlg).addEventListener("click", () => { inp.value = toLocalInput(auto.date); inp.focus(); });
+    let val = null;
+    dlg.addEventListener("submit", () => { val = fromLocalInput(inp.value); });
+    dlg.addEventListener("close", () => { dlg.remove(); resolve(val); });
+    dlg.showModal();
+    inp.focus();
+  });
+}
+if (startBtn) startBtn.addEventListener("click", async () => {
+  if (!S.src) return;
+  const d = await askStart(S.src, { title: "Ret starttidspunkt" });
+  if (!d || d.getTime() === S.start.getTime()) return;
+  S.start = d; S.manualStart = d.getTime() !== S.auto.date.getTime();
   showStart(); relabel(); renderEntries(); renderDets(); refreshGeoFilter(); updateClock(); refreshTotals(); persist();
-  toast("Starttidspunkt sat manuelt – det bruges i stedet for metadata");
-});
-el.startReset.addEventListener("click", () => {
-  S.start = S.auto.date; S.manualStart = false;
-  showStart(); relabel(); renderEntries(); renderDets(); refreshGeoFilter(); updateClock(); refreshTotals(); persist();
+  toast(S.manualStart ? "Starttidspunkt sat manuelt – det bruges i stedet for metadata" : "Starttidspunktet fra filen bruges");
 });
 
 // ---------------------------------------------------------------- rows
@@ -219,60 +249,70 @@ function buildRows() {
   }
   drawFreqAxis();
 }
-// ---- selections: drag in a spectrogram row to mark a stretch of time and a band of frequencies
+// ---- selections: drag in a spectrogram row to mark a stretch of time. A marking always covers the full height
+// (every frequency): the whole stretch goes on to the analysis window, where the frequencies are framed and measured.
 let drag = null;
-const freqAtY = (rv, e) => { const b = rv.sbox.getBoundingClientRect(), [lo, hi] = fRange(); return hi - ((e.clientY - b.top) / b.height) * (hi - lo); };
 function startDrag(rv, e) {
   if (e.button !== 0 || !S.src) return;
   rv.sbox.setPointerCapture(e.pointerId);
-  drag = { rv, x: e.clientX, y: e.clientY, t: timeAt(rv, e), f: freqAtY(rv, e), moved: false };
+  drag = { rv, x: e.clientX, y: e.clientY, t: timeAt(rv, e), moved: false };
 }
 function moveDrag(rv, e) {
   if (!drag || drag.rv !== rv) return;
   if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
   drag.moved = true;
   const clampT = (t) => Math.max(rv.t0, Math.min(Math.min(rv.t0 + view.secs, S.src.duration), t));
-  const [lo, hi] = fRange(), clampF = (f) => Math.max(lo, Math.min(hi, f));
-  const t = clampT(timeAt(rv, e)), f = clampF(freqAtY(rv, e));
-  setSelection({ t0: Math.min(drag.t, t), t1: Math.max(drag.t, t), f0: Math.min(drag.f, f), f1: Math.max(drag.f, f) }, true);
+  const t = clampT(timeAt(rv, e));
+  setSelection(fullSel(Math.min(drag.t, t), Math.max(drag.t, t)), true);
 }
 function endDrag(rv, e) {
   if (!drag) return;
   const d = drag; drag = null;
   if (!d.moved) { setCursor(timeAt(rv, e)); return; }
-  if (S.sel && (S.sel.t1 - S.sel.t0 < 0.03 || S.sel.f1 - S.sel.f0 < 50)) { setSelection(null); toast("Markeringen var for lille – træk et større område"); }
+  if (S.sel && S.sel.t1 - S.sel.t0 < 0.03) { setSelection(null); toast("Markeringen var for kort – træk over et længere stykke"); }
   else if (S.sel) { selTo.sp.value = ""; suggestSpecies(); }
 }
 const selEl = { bar: $("[data-sel-bar]"), clock: $("[data-sel-clock]"), f: Object.fromEntries($$("[data-sel-f]").map((i) => [i.dataset.selF, i])) };
 function setSelection(sel, live) {
   S.sel = sel;
-  selEl.bar.hidden = !sel;
+  selEl.bar.classList.toggle("is-empty", !sel);
+  for (const c of selEl.bar.querySelectorAll("input, button")) c.disabled = !sel;
+  if (!sel) selEl.clock.textContent = "ingen – træk vandret i spektrogrammet";
   if (sel) {
     const a = wallAt(sel.t0), b = wallAt(sel.t1);
-    selEl.clock.textContent = `${fmtClock(a)}.${String(a.getMilliseconds()).padStart(3, "0")} – ${fmtClock(b)}.${String(b.getMilliseconds()).padStart(3, "0")} · ${(sel.t1 - sel.t0).toFixed(2).replace(".", ",")} s · ${Math.round(sel.f0)}–${Math.round(sel.f1)} Hz`;
-    if (!live || document.activeElement !== selEl.f.t0) for (const k of ["t0", "t1", "f0", "f1"]) if (document.activeElement !== selEl.f[k]) selEl.f[k].value = k[0] === "t" ? sel[k].toFixed(2) : String(Math.round(sel[k]));
+    selEl.clock.textContent = `${fmtClock(a)}.${String(a.getMilliseconds()).padStart(3, "0")} – ${fmtClock(b)}.${String(b.getMilliseconds()).padStart(3, "0")} · ${(sel.t1 - sel.t0).toFixed(2).replace(".", ",")} s`;
+    if (!live || document.activeElement !== selEl.f.t0) for (const k of ["t0", "t1"]) if (document.activeElement !== selEl.f[k]) selEl.f[k].value = sel[k].toFixed(2);
   }
   drawOverlays();
 }
+setSelection(null);   // the marking's controls stay in the toolbar, greyed out until something is marked
 for (const [k, inp] of Object.entries(selEl.f)) inp.addEventListener("change", () => {
   if (!S.sel) return;
   const n = { ...S.sel, [k]: +inp.value };
-  if (n.t1 - n.t0 < 0.03 || n.f1 - n.f0 < 50) { toast("Slut skal ligge efter start (mindst 0,03 s og 50 Hz)"); inp.value = k[0] === "t" ? S.sel[k].toFixed(2) : String(Math.round(S.sel[k])); return; }
-  n.t0 = Math.max(0, n.t0); n.t1 = Math.min(S.src.duration, n.t1); n.f0 = Math.max(0, n.f0); n.f1 = Math.min(nyquist(), n.f1);
-  setSelection(n);
+  if (n.t1 - n.t0 < 0.03) { toast("Slut skal ligge mindst 0,03 s efter start"); inp.value = S.sel[k].toFixed(2); return; }
+  setSelection(fullSel(Math.max(0, n.t0), Math.min(S.src.duration, n.t1)));
 });
+/** A marking: a stretch of time over every frequency (0 Hz to the Nyquist frequency). */
+const fullSel = (t0, t1) => ({ t0, t1, f0: 0, f1: nyquist() });
 const selCtx = () => ({ src: S.src, engine, sel: S.sel, view, wallAt, onUse: (label, sel) => { goTo(sel.t0 + Math.min(0.5, (sel.t1 - sel.t0) / 2)); el.sp.value = label; el.calls.value = "1"; el.calls.focus(); el.calls.select(); toast(`${label} sat ind i indtastningen`); } });
 let analysisOpen = false;
-async function openSelection() {
-  if (!S.sel) { toast("Markér først et lydstykke: træk en firkant i spektrogrammet (eller tryk M)"); return; }
+/** The model's best detection overlapping the marking (the analysis window offers the pipit guide for pipits). */
+function selHint() {
+  if (!S.sel) return null;
+  let best = null;
+  for (const d of visibleDets()) if (d.t < S.sel.t1 && d.t + d.dur > S.sel.t0 && (!best || d.conf > best.conf)) best = d;
+  return best ? { label: best.label, sci: best.sci || "", conf: best.conf } : null;
+}
+/** Open the analysis window on the marking; `guide: true` opens the pipit guide in it straight away. */
+async function openSelection({ guide = false } = {}) {
+  if (!S.sel) { toast("Markér først et lydstykke: træk vandret i spektrogrammet (eller tryk M)"); return; }
   if (analysisOpen) return;
   analysisOpen = true;
   stopPlay();
-  // the whole frequency range goes along: only the marking's length matters here, the call is framed in the window
-  const ctx = selCtx();
-  try { await openAnalysis({ ...ctx, sel: { ...ctx.sel, f0: 0, f1: ctx.src.sampleRate / 2 }, onClose: () => { analysisOpen = false; } }); } catch (err) { analysisOpen = false; console.warn(err); toast("Analysevinduet kunne ikke åbnes: " + err.message, 5000); }
+  // the marking covers every frequency: the call is framed in the window
+  try { await openAnalysis({ ...selCtx(), hint: selHint(), guide, onClose: () => { analysisOpen = false; } }); } catch (err) { analysisOpen = false; console.warn(err); toast("Analysevinduet kunne ikke åbnes: " + err.message, 5000); }
 }
-$("[data-sel-open]").addEventListener("click", openSelection);
+$("[data-sel-open]").addEventListener("click", () => openSelection());
 // small boxes: send the marking to the entry form (species, calls, birds) at the marking's start
 const selTo = { sp: $("[data-sel-sp]"), calls: $("[data-sel-calls]"), birds: $("[data-sel-birds]") };
 function sendSelection(save) {
@@ -284,7 +324,7 @@ function sendSelection(save) {
   el.sp.value = sp;
   el.calls.value = String(Math.max(1, parseInt(selTo.calls.value, 10) || 1));
   el.birds.value = selTo.birds.value;
-  el.note.value = `Markering ${S.sel.t0.toFixed(2)}–${S.sel.t1.toFixed(2)} s, ${Math.round(S.sel.f0)}–${Math.round(S.sel.f1)} Hz`;
+  el.note.value = `Markering ${S.sel.t0.toFixed(2)}–${S.sel.t1.toFixed(2)} s`;
   if (save) { el.form.requestSubmit(); selTo.calls.value = "1"; selTo.birds.value = ""; }
   else { (sp ? el.calls : el.sp).focus(); toast("Markeringen er lagt i indtastningen"); }
 }
@@ -302,8 +342,8 @@ $("[data-sel-wav]").addEventListener("click", async () => { try { await exportWa
 $("[data-sel-play]").addEventListener("click", () => { if (S.sel) { S.playing ? stopPlay() : play(S.sel.t0, S.sel.t1, S.sel); } });
 function markFromCursor() {
   if (!S.src) return;
-  const t0 = S.cursor ?? pageStart(), [lo, hi] = fRange();
-  setSelection({ t0, t1: Math.min(S.src.duration, t0 + 2), f0: lo, f1: hi });
+  const t0 = S.cursor ?? pageStart();
+  setSelection(fullSel(t0, Math.min(S.src.duration, t0 + 2)));
   toast("Markeret 2 s fra markøren – justér i feltene ovenfor, eller tryk A for at analysere");
 }
 
@@ -470,10 +510,8 @@ function drawOverlays() {
       html += `<span class="mk-entry" style="left:${((e.t - t0) / view.secs) * 100}%"><b>${esc(e.sp)} ×${e.calls}${e.birds ? " · " + e.birds + " f" : ""}</b></span>`;
     }
     if (S.sel && S.sel.t1 > t0 && S.sel.t0 < t1) {
-      const [lo, hi] = fRange(), span = hi - lo;
       const l = Math.max(0, (S.sel.t0 - t0) / view.secs) * 100, r = Math.min(1, (S.sel.t1 - t0) / view.secs) * 100;
-      const top = Math.max(0, Math.min(1, (hi - S.sel.f1) / span)) * 100, bot = Math.max(0, Math.min(1, (hi - S.sel.f0) / span)) * 100;
-      html += `<span class="mk-sel" style="left:${l}%;width:${r - l}%;top:${top}%;height:${Math.max(0.5, bot - top)}%"></span>`;
+      html += `<span class="mk-sel" style="left:${l}%;width:${r - l}%;top:0;height:100%"></span>`;
     }
     if (S.cursor != null && S.cursor >= t0 && S.cursor < t1) html += `<span class="mk-cursor" style="left:${((S.cursor - t0) / view.secs) * 100}%"></span>`;
     rv.ov.innerHTML = html;
@@ -672,6 +710,26 @@ el.entries.addEventListener("click", (e) => {
 });
 
 // ---------------------------------------------------------------- tabs, totals
+/** A small text question in the page (window.prompt does not show in the desktop app's web view). */
+function askText(title, label, value) {
+  return new Promise((resolve) => {
+    const dlg = document.createElement("dialog");
+    dlg.className = "mode-dlg";
+    dlg.setAttribute("aria-labelledby", "ask-h");
+    dlg.innerHTML = `<form method="dialog"><h2 id="ask-h">${esc(title)}</h2>
+      <label class="start-l">${esc(label)} <input class="input" maxlength="60" required data-ask-in></label>
+      <div class="mode-foot"><button class="btn btn-sm" type="button" data-ask-cancel>Annullér</button> <button class="btn btn-sm btn-primary" value="ok">OK</button></div></form>`;
+    document.body.appendChild(dlg);
+    const inp = $("[data-ask-in]", dlg);
+    inp.value = value || "";
+    let val = null;
+    dlg.addEventListener("submit", () => { val = inp.value; });
+    $("[data-ask-cancel]", dlg).addEventListener("click", () => dlg.close());
+    dlg.addEventListener("close", () => { dlg.remove(); resolve(val); });
+    dlg.showModal();
+    inp.focus(); inp.select();
+  });
+}
 async function fillProjects() {
   const sel = $("[data-project]"), list = await listProjects();
   sel.innerHTML = list.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
@@ -679,13 +737,13 @@ async function fillProjects() {
 }
 $("[data-project]").addEventListener("change", (e) => { if (S.src) persist(); setActiveProject(e.target.value); if (S.src) persist(); toast("Projekt: " + e.target.selectedOptions[0].textContent); });
 $("[data-project-new]").addEventListener("click", async () => {
-  const name = prompt("Navn på det nye projekt (fx Ringsted 2026):");
+  const name = await askText("Nyt projekt", "Navn på projektet (fx Ringsted 2026)", "");
   if (!name || !name.trim()) return;
   const p = await createProject(name); await fillProjects(); setActiveProject(p.id); $("[data-project]").value = p.id; toast("Projekt oprettet: " + p.name);
 });
 $("[data-project-rename]").addEventListener("click", async () => {
   const sel = $("[data-project]"), cur = sel.selectedOptions[0];
-  const name = prompt("Nyt navn til projektet:", cur ? cur.textContent : "");
+  const name = await askText("Omdøb projekt", "Nyt navn til projektet", cur ? cur.textContent : "");
   if (!name || !name.trim()) return;
   await renameProject(sel.value, name); await fillProjects(); statsView && statsView.refresh();
 });
@@ -838,6 +896,7 @@ fillKinds();
 const MSEL = "nattraek.models.sel";
 const msel = $("[data-models-sel]");
 async function fillModelSel() {
+  if (!msel) return;   // the picker left the toolbar; the choice made earlier (or the active model) still applies
   const all = (await listModels()).filter((m) => m.kind === "classifier" && m.supported);
   const act = activeModel.get();
   let chosen = store.get(MSEL, []).filter((n) => all.some((m) => m.name === n));
@@ -845,7 +904,7 @@ async function fillModelSel() {
   msel.querySelector(".kinds-list").innerHTML = all.length ? all.map((m) => `<label class="check"><input type="checkbox" value="${esc(m.name)}"${chosen.includes(m.name) ? " checked" : ""}> ${esc(m.name)}</label>`).join("") : '<span class="muted small">Ingen modeller hentet endnu – tryk Find fugle, så hentes standardmodellen.</span>';
   msel.querySelector("summary span").textContent = chosen.length > 1 ? `${chosen.length} valgt` : chosen[0] ? chosen[0].replace(/\s*\(.*\)\s*$/, "").slice(0, 22) : "automatisk";
 }
-msel.addEventListener("change", () => { store.set(MSEL, [...msel.querySelectorAll("input:checked")].map((i) => i.value)); fillModelSel(); });
+if (msel) msel.addEventListener("change", () => { store.set(MSEL, [...msel.querySelectorAll("input:checked")].map((i) => i.value)); fillModelSel(); });
 fillModelSel();
 async function chosenModels() {
   const names = store.get(MSEL, []);

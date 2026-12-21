@@ -430,12 +430,15 @@ fieldset legend { padding: 0; }
 .tool-group.fftl { gap: 6px; }
 
 /* selection bar */
-.sel-bar { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid var(--border-soft); background: #1a2036; font-size: 12px; color: var(--muted); }
+.sel-bar { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.sel-bar.is-empty .sel-title { color: var(--muted); }
+.sel-bar.is-empty .sel-clock { color: var(--faint); }
+.sel-bar .sel-clock { min-width: 15em; }
 .sel-bar .sel-title { color: var(--accent); font-size: 13px; }
 .sel-bar .sel-clock { color: var(--text); }
 .sel-bar label { display: flex; align-items: center; gap: 5px; }
 .sel-bar .input { width: 82px; height: 28px; font-size: 12px; padding: 0 6px; }
-.sel-bar .sel-actions { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+.sel-bar .sel-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .mk-sel { position: absolute; border: 2px dashed var(--accent); background: rgba(244, 185, 64, .14); box-shadow: 0 0 0 1px rgba(0, 0, 0, .55); }
 .sbox { touch-action: pan-y; }
 
@@ -706,3 +709,11 @@ details.view-pop[open] > summary { background: var(--surface-3); }
 .tabpanel.pad .tbl th { top: -14px; }
 .tbl thead th { box-shadow: inset 0 -1px 0 var(--border-soft); }
 .hour-matrix thead th:first-child { z-index: 3; }
+
+/* start time: approved when a recording is opened the first time, changed under "Starttid …" */
+.start-dlg .start-file { margin: 6px 0 12px; overflow-wrap: anywhere; }
+.mode-dlg .start-l { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+.mode-dlg .start-l .input { height: 34px; font-size: 14px; }
+.start-guess { color: #ffd37a; }
+[data-start-edit].is-guess { border-color: #ffd37a; color: #ffd37a; }
+.nav-fname { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted); }

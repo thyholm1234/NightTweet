@@ -31,7 +31,8 @@ const safe = (s) => String(s).replace(/\.[a-z0-9]{2,4}$/i, "").replace(/[^\w\-æ
 export function selName(ctx, ext) {
   const t = ctx.wallAt(ctx.sel.t0);
   const p = (n) => String(n).padStart(2, "0");
-  return `${safe(ctx.src.name)}_${t.getFullYear()}${p(t.getMonth() + 1)}${p(t.getDate())}_${p(t.getHours())}${p(t.getMinutes())}${p(t.getSeconds())}_${Math.round(ctx.sel.f0)}-${Math.round(ctx.sel.f1)}Hz.${ext}`;
+  const full = ctx.sel.f0 <= 20 && ctx.sel.f1 >= (ctx.src.sampleRate / 2) * 0.97;
+  return `${safe(ctx.src.name)}_${t.getFullYear()}${p(t.getMonth() + 1)}${p(t.getDate())}_${p(t.getHours())}${p(t.getMinutes())}${p(t.getSeconds())}${full ? "" : `_${Math.round(ctx.sel.f0)}-${Math.round(ctx.sel.f1)}Hz`}.${ext}`;
 }
 
 /** Audio of [t0 - pad, t1 + pad], optionally band-filtered to the selection's frequency range. */
@@ -46,7 +47,7 @@ export async function clipAudio(ctx, { pad = 0, filter = false } = {}) {
 export async function exportWav(ctx, filter) {
   const { samples, sr } = await clipAudio(ctx, { filter });
   saveBlob(selName(ctx, "wav"), encodeWav(samples, sr));
-  toast(`Gemt ${nf(samples.length / sr, 2)} s som WAV${filter ? " (filtreret til markeringens frekvenser)" : ""}`);
+  toast(`Gemt ${nf(samples.length / sr, 2)} s som WAV${filter ? " (filtreret til frekvensbåndet)" : ""}`);
 }
 
 // ---------------------------------------------------------------- maths
@@ -197,7 +198,7 @@ export async function openAnalysis(ctx) {
             <label>Tempo <select class="select" data-an="rate"><option value="1">1×</option><option value="0.5">½×</option><option value="0.25">¼×</option></select></label>
           </div>
           <label class="check"><input type="checkbox" data-an="loop"> Gentag</label>
-          <label class="check"><input type="checkbox" data-an="filter"> Kun markeringens frekvenser (båndfilter)</label>
+          <label class="check"><input type="checkbox" data-an="filter"> Kun de viste frekvenser (båndfilter)</label>
         </section>
         <section aria-labelledby="an-m4"><h3 id="an-m4">Hvilken art?</h3>
           <div class="btn-line"><button class="btn btn-sm btn-teal" type="button" data-an-id>Kør modellen på markeringen</button></div>
@@ -238,6 +239,8 @@ export async function openAnalysis(ctx) {
   const fAt = (y) => st.fHi - y * spanF();
   const xOf = (t) => (t - st.a) / spanT();
   const yOf = (f) => (st.fHi - f) / spanF();
+  // the marking covers every frequency; filter, measurements and model use the band shown in the window
+  const bandCtx = () => ({ ...ctx, sel: { ...sel, f0: st.fLo, f1: st.fHi } });
 
   async function loadClip() {
     const my = ++st.token;
@@ -317,13 +320,13 @@ export async function openAnalysis(ctx) {
   // ---- measurements
   const row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
   async function measureSelection() {
-    const { samples, sr } = await clipAudio(ctx, { filter: st.filter });
-    const m = measureSignal(samples, sr, sel.f0, sel.f1);
+    const { samples, sr } = await clipAudio(bandCtx(), { filter: st.filter });
+    const m = measureSignal(samples, sr, st.fLo, st.fHi);
     lastMeasure = m;
     el.selDl.innerHTML = [
       row("Start", `${fmtClock(ctx.wallAt(sel.t0))}.${String(Math.round((ctx.wallAt(sel.t0).getMilliseconds()))).padStart(3, "0")}`),
       row("Varighed", `${nf(sel.t1 - sel.t0, 3)} s`),
-      row("Frekvensbånd", `${fmtHz(sel.f0)} – ${fmtHz(sel.f1)} (${fmtHz(sel.f1 - sel.f0)})`),
+      row("Frekvensbånd (vist)", `${fmtHz(st.fLo)} – ${fmtHz(st.fHi)}`),
       row("Tydeligste frekvens", `${fmtHz(m.peakHz)} · ${fmtDb(m.peakLevel)}`),
       row("Båndbredde −10 dB", `${fmtHz(m.bw10[0])} – ${fmtHz(m.bw10[1])}`),
       row("Båndbredde −20 dB", `${fmtHz(m.bw20[0])} – ${fmtHz(m.bw20[1])}`),
@@ -410,7 +413,7 @@ export async function openAnalysis(ctx) {
     c.x = Math.max(0, Math.min(1, c.x)); c.y = Math.max(0, Math.min(1, c.y));
     readout(c);
   });
-  q("[data-an-measall]").addEventListener("click", () => { st.meas = { t0: sel.t0, t1: sel.t1, f0: sel.f0, f1: sel.f1 }; measureBox(); drawOverlay(); });
+  q("[data-an-measall]").addEventListener("click", () => { st.meas = { t0: sel.t0, t1: sel.t1, f0: st.fLo, f1: st.fHi }; measureBox(); drawOverlay(); });
   q("[data-an-measclear]").addEventListener("click", () => { st.meas = null; measureBox(); drawOverlay(); });
 
   // ---- controls
@@ -443,7 +446,7 @@ export async function openAnalysis(ctx) {
   // ---- playback of the selection
   async function playSel() {
     if (node) { stop(); return; }
-    const { samples, sr } = await clipAudio(ctx, { filter: st.filter });
+    const { samples, sr } = await clipAudio(bandCtx(), { filter: st.filter });
     if (!samples.length) return;
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
     await actx.resume();
@@ -480,13 +483,13 @@ export async function openAnalysis(ctx) {
       const chunk = rec.chunkSamples / (rec.sampleRate || 48000);
       const res = await analyse(src, rec, {
         from: sel.t0, to: Math.max(sel.t1, sel.t0 + 0.2), floor: 0.02, topK: 8, overlap: sel.t1 - sel.t0 > chunk ? chunk / 2 : 0,
-        lowHz: st.filter && sel.f0 > 20 ? sel.f0 : 0, highHz: st.filter && sel.f1 < nyq * 0.97 ? sel.f1 : 0,
+        lowHz: st.filter && st.fLo > 20 ? st.fLo : 0, highHz: st.filter && st.fHi < nyq * 0.97 ? st.fHi : 0,
       });
       const best = new Map();
       for (const d of res.dets) { const b = best.get(d.cls); if (!b || d.conf > b.conf) best.set(d.cls, d); }
       const top = [...best.values()].sort((a, b) => b.conf - a.conf).slice(0, 6);
       el.ids.innerHTML = top.length
-        ? `<ul class="an-idlist">${top.map((d) => `<li><span class="conf"><i style="width:${Math.round(d.conf * 100)}%"></i></span><span class="nm">${esc(d.label)}${d.sci && d.sci !== d.label ? ` <small>${esc(d.sci)}</small>` : ""}</span><b>${Math.round(d.conf * 100)}%</b>${ctx.onUse ? `<button class="btn btn-sm" type="button" data-use="${esc(d.label)}">Brug</button>` : ""}</li>`).join("")}</ul><p class="small muted">Model: ${esc(rec.name)} (${esc(res.backend)})${st.filter ? " · filtreret til markeringens frekvenser" : ""}</p>`
+        ? `<ul class="an-idlist">${top.map((d) => `<li><span class="conf"><i style="width:${Math.round(d.conf * 100)}%"></i></span><span class="nm">${esc(d.label)}${d.sci && d.sci !== d.label ? ` <small>${esc(d.sci)}</small>` : ""}</span><b>${Math.round(d.conf * 100)}%</b>${ctx.onUse ? `<button class="btn btn-sm" type="button" data-use="${esc(d.label)}">Brug</button>` : ""}</li>`).join("")}</ul><p class="small muted">Model: ${esc(rec.name)} (${esc(res.backend)})${st.filter ? " · filtreret til de viste frekvenser" : ""}</p>`
         : `<p class="muted small">Modellen fandt ingen art over 2 % i markeringen.</p>`;
     } catch (err) { el.ids.innerHTML = `<p class="small" style="color:var(--red)">Fejl: ${esc(err.message)}</p>`; }
     btn.disabled = false;
@@ -494,7 +497,7 @@ export async function openAnalysis(ctx) {
   el.ids.addEventListener("click", (e) => { const b = e.target.closest("[data-use]"); if (b && ctx.onUse) { ctx.onUse(b.dataset.use, sel); close(); } });
 
   // ---- export
-  q("[data-an-wav]").addEventListener("click", () => exportWav(ctx, st.filter));
+  q("[data-an-wav]").addEventListener("click", () => exportWav(bandCtx(), st.filter));
   q("[data-an-png]").addEventListener("click", () => savePng());
   q("[data-an-csv]").addEventListener("click", () => saveCsv());
   function savePng() {
@@ -504,7 +507,7 @@ export async function openAnalysis(ctx) {
     g.fillStyle = "#0a0f1d"; g.fillRect(0, 0, c.width, c.height);
     g.drawImage(el.canvas, padL, padT);
     g.fillStyle = "#e7ecf7"; g.strokeStyle = "#9aa7c4"; g.font = "13px sans-serif"; g.textBaseline = "middle";
-    g.fillText(`${src.name} · ${fmtClock(ctx.wallAt(sel.t0))} · ${nf(sel.t1 - sel.t0, 2)} s · ${fmtHz(sel.f0)}–${fmtHz(sel.f1)}`, padL, 16);
+    g.fillText(`${src.name} · ${fmtClock(ctx.wallAt(sel.t0))} · ${nf(sel.t1 - sel.t0, 2)} s · ${fmtHz(st.fLo)}–${fmtHz(st.fHi)}`, padL, 16);
     g.textAlign = "right";
     for (const f of niceTicks(st.fLo, st.fHi, 8)) { const y = padT + yOf(f) * H; g.fillText(fmtTick(f), padL - 8, y); g.beginPath(); g.moveTo(padL - 4, y); g.lineTo(padL, y); g.stroke(); }
     g.textAlign = "center";
@@ -516,7 +519,7 @@ export async function openAnalysis(ctx) {
   function saveCsv() {
     const m = lastMeasure; if (!m) return;
     const rows = [["Fil", src.name], ["Start (ur)", `${fmtClock(ctx.wallAt(sel.t0))}`], ["Start i filen (s)", sel.t0.toFixed(3)], ["Slut i filen (s)", sel.t1.toFixed(3)], ["Varighed (s)", (sel.t1 - sel.t0).toFixed(3)],
-      ["Laveste frekvens (Hz)", Math.round(sel.f0)], ["Højeste frekvens (Hz)", Math.round(sel.f1)], ["Tydeligste frekvens (Hz)", Math.round(m.peakHz)], ["Niveau ved tydeligste frekvens (dBFS)", m.peakLevel.toFixed(1)],
+      ["Laveste viste frekvens (Hz)", Math.round(st.fLo)], ["Højeste viste frekvens (Hz)", Math.round(st.fHi)], ["Tydeligste frekvens (Hz)", Math.round(m.peakHz)], ["Niveau ved tydeligste frekvens (dBFS)", m.peakLevel.toFixed(1)],
       ["-10 dB nedre (Hz)", Math.round(m.bw10[0])], ["-10 dB øvre (Hz)", Math.round(m.bw10[1])], ["-20 dB nedre (Hz)", Math.round(m.bw20[0])], ["-20 dB øvre (Hz)", Math.round(m.bw20[1])],
       ["Tyngdepunkt (Hz)", Math.round(m.centroid)], ["Højeste udslag (dBFS)", m.peakAmp.toFixed(1)], ["RMS (dBFS)", m.rms.toFixed(1)], ["Båndfilter brugt", st.filter ? "ja" : "nej"]];
     saveBlob(selName(ctx, "csv"), new Blob(["﻿" + rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" }));
