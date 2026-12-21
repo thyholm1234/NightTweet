@@ -39,7 +39,7 @@ pub fn danish(sci: &str) -> Option<&'static str> {
 mod tests {
     #[test]
     fn reads_the_web_app_list() {
-        assert_eq!(super::danish("Turdus iliacus"), Some("Rødvingedrossel"));
+        assert_eq!(super::danish("Turdus iliacus"), Some("Vindrossel"));
         assert_eq!(super::danish("Oriolus oriolus"), Some("Pirol"));
         assert_eq!(super::danish("Homo sapiens"), None);
         assert!(super::table().len() > 90);

@@ -66,18 +66,29 @@ test("a night analysed in the browser is stored in the account and shown in anot
   await expect(a.locator("[data-prog-text]")).toContainText("Færdig", { timeout: 150_000 });
   // analysed by the browser, not by a server engine
   expect(await a.locator("[data-prog-text]").textContent()).not.toMatch(/server|native/i);
-  // the night reaches the account (queued writes are sent within a few seconds)
+  // one entry typed in for the recording: the count page lists nights built from entries (not sound files)
+  await a.locator("[data-sp]").fill("Vindrossel");
+  await a.locator("[data-save]").click();
+  // the recording and the entry reach the account (queued writes are sent within a few seconds)
   await expect.poll(async () => a.evaluate(async () => {
     const r = await (await fetch("/api/data?since=0")).json();
-    return r.docs.filter((d) => d.kind === "rec" && d.body && d.body.name === "bird09_cinerea.wav" && d.body.dets.length > 0).length;
-  }), { timeout: 20_000 }).toBe(1);
+    const recs = r.docs.filter((d) => d.kind === "rec" && d.body && d.body.name === "bird09_cinerea.wav" && d.body.dets.length > 0).length;
+    const entries = r.docs.filter((d) => d.kind === "entry" && d.body && d.body.recName === "bird09_cinerea.wav" && d.body.sp === "Vindrossel").length;
+    return [recs, entries];
+  }), { timeout: 20_000 }).toEqual([1, 1]);
   expect(problems).toEqual([]);
 
-  // another browser (empty storage) logs in to the same account and sees the night on the count page
+  // another browser (empty storage) logs in to the same account: it gets the analysed recording, and the count
+  // page shows the night with its entry
   const ctxB = await browser.newContext();
   const b = await ctxB.newPage();
   await login(b);
   await b.goto(url("/features/actions/"));
-  await expect(b.locator("[data-recs]")).toContainText("bird09_cinerea.wav", { timeout: 20_000 });
+  const night = b.locator("[data-nights] tbody tr[data-night]");
+  await expect(night).toHaveCount(1, { timeout: 20_000 });
+  await expect(night.locator("td").nth(3)).toHaveText("1");   // Indtastninger
+  expect(await b.evaluate(() => (JSON.parse(localStorage.getItem("nattraek.recs") || "[]"))
+    .map((k) => JSON.parse(localStorage.getItem("nattraek.rec." + k) || "null"))
+    .filter((r) => r && r.name === "bird09_cinerea.wav" && r.dets.length > 0).length)).toBe(1);
   await ctxA.close(); await ctxB.close();
 });
