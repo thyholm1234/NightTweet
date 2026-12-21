@@ -1,0 +1,85 @@
+name: Flatpak repo
+
+# Nattræk's own Flatpak repo on GitHub Pages (https://thyholm1234.github.io/NightTweet/flatpak/), so Discover and
+# `flatpak update` keep the app current. A published release (or a manual run with a tag) repackages that release's
+# .deb with packaging/flatpak/build-flatpak.sh into a signed OSTree repo and deploys it with a .flatpakref and a
+# .flatpakrepo. The GNOME runtime still comes from Flathub. The repo holds the newest version only.
+#
+# Needs the repository secret FLATPAK_GPG_PRIVATE_KEY (ASCII-armoured private key); its public half is
+# packaging/flatpak/nattraek-flatpak.gpg.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release-tag, fx v2.0.0-alpha.3 (tomt = nyeste release)"
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  repo:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: The release's .deb
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+        run: |
+          if [ -z "$TAG" ]; then TAG=$(gh release list -R "$GITHUB_REPOSITORY" -L 1 --exclude-drafts --json tagName -q '.[0].tagName'); fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p '*_amd64.deb' -D deb
+          ls -l deb
+      - name: Flatpak and the GNOME 51 runtime
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak binutils
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flathub org.gnome.Platform//51
+      - name: Signing key
+        env:
+          KEY: ${{ secrets.FLATPAK_GPG_PRIVATE_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then echo "::error::The secret FLATPAK_GPG_PRIVATE_KEY is missing"; exit 1; fi
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"; mkdir -m 700 "$GNUPGHOME"
+          printf '%s\n' "$KEY" | gpg --batch --import
+          echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
+          echo "KEYID=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/{print $10; exit}')" >> "$GITHUB_ENV"
+      - name: Signed repo
+        run: |
+          mkdir -p site/flatpak
+          FLATPAK_REPO=site/flatpak/repo FLATPAK_GPG_KEY="$KEYID" FLATPAK_GPG_HOMEDIR="$GNUPGHOME" \
+            packaging/flatpak/build-flatpak.sh "$(ls deb/*.deb | head -1)" "$RUNNER_TEMP/bundle"
+          flatpak build-update-repo --gpg-sign="$KEYID" --gpg-homedir="$GNUPGHOME" \
+            --title="Nattræk" --default-branch=stable --generate-static-deltas --prune \
+            site/flatpak/repo
+      - name: Install files and page
+        run: |
+          python3 tools/release/flatpak_site.py --site site --tag "$TAG" \
+            --url "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/flatpak/" \
+            --key packaging/flatpak/nattraek-flatpak.gpg
+          touch site/.nojekyll
+          du -sh site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: repo
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
