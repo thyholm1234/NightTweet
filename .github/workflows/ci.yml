@@ -43,7 +43,7 @@ jobs:
           node tools/dsp-vectors/vectors.mjs /tmp/committed.wasm > /tmp/a.json
           node tools/dsp-vectors/vectors.mjs src/assets/wasm/dsp.wasm > /tmp/b.json
           diff /tmp/a.json /tmp/b.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist
@@ -115,7 +115,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist
