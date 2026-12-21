@@ -11,6 +11,18 @@ pub fn arm(app: &mut tauri::App) {
                 if let Ok(js) = std::fs::read_to_string(file) {
                     let _ = win.eval(&js);
                 }
+                // optional second script (after the first one changed page): NATTRAEK_SELFTEST_JS2, run
+                // NATTRAEK_SELFTEST_JS2_DELAY seconds later (default 8)
+                if let Ok(file2) = std::env::var("NATTRAEK_SELFTEST_JS2") {
+                    let secs = std::env::var("NATTRAEK_SELFTEST_JS2_DELAY")
+                        .ok()
+                        .and_then(|s| s.parse().ok())
+                        .unwrap_or(8);
+                    std::thread::sleep(std::time::Duration::from_secs(secs));
+                    if let Ok(js) = std::fs::read_to_string(file2) {
+                        let _ = win.eval(&js);
+                    }
+                }
             });
         }
     }

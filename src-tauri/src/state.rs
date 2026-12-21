@@ -115,6 +115,9 @@ pub struct AppState {
     pub gpu_pack_job: Mutex<Option<nattraek_core::CancellationToken>>,
     /// The model download in progress (one at a time).
     pub model_job: Mutex<Option<nattraek_core::CancellationToken>>,
+    /// Last progress of the running installs, so a page opened later (tab change) can show and follow them.
+    pub gpu_pack_progress: Arc<Mutex<Option<serde_json::Value>>>,
+    pub model_progress: Arc<Mutex<Option<serde_json::Value>>>,
 }
 
 impl AppState {
@@ -182,5 +185,7 @@ pub fn build(
         gpu_pack_dir,
         gpu_pack_job: Mutex::new(None),
         model_job: Mutex::new(None),
+        gpu_pack_progress: Arc::new(Mutex::new(None)),
+        model_progress: Arc::new(Mutex::new(None)),
     }
 }

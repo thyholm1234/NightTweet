@@ -1,7 +1,7 @@
 // "Modeller og filtre": pick BirdNET / Perch / own model, manage stored models, location + geo
 // filter, and the advanced detection filters (all saved instantly in the browser).
 import { $, $$, esc, initShell, toast } from "./common.js";
-import { PROFILES, listModels, getModel, putModel, deleteModel, activeModel, importModelFiles, installFromServer, installNative, adoptNative, removeNative, installOnnx, removeOnnx, catalogueStatus, fmtMB, testModel, birdnetWeek } from "./models.js";
+import { PROFILES, listModels, getModel, putModel, deleteModel, activeModel, importModelFiles, installFromServer, installNative, adoptNative, removeNative, installOnnx, removeOnnx, followNative, catalogueStatus, fmtMB, testModel, birdnetWeek } from "./models.js";
 import { filters, computeGeoSet, nightTimes } from "./filters.js";
 import { engine } from "./transport/index.js";
 import { danishFor } from "./species.js";
@@ -343,5 +343,22 @@ $("[data-geo-list]").addEventListener("click", () => {
 window.addEventListener("storage", (e) => { if (e.key === "nattraek.filters") { loadForm(); refreshGeo(); } });
 
 loadForm();
-render().then(refreshGeo);
+render().then(refreshGeo).then(resumeDownload);
+
+// a download started before a tab change goes on in the engine: show its progress here and finish it
+async function resumeDownload() {
+  let busyId = null;
+  const lock = () => {
+    if (!busyId) return;
+    for (const b of document.querySelectorAll(`[data-install="${CSS.escape(busyId)}"]`)) if (!b.disabled) { b.disabled = true; b.textContent = "Henter …"; }
+  };
+  const obs = new MutationObserver(lock);
+  try {
+    const r = await followNative((id) => { busyId = id; lock(); obs.observe($("[data-catalogue]"), { childList: true, subtree: true }); }, (t) => (msg.textContent = t));
+    if (!r) return;
+    msg.textContent = r.rec ? `✓ “${r.rec.name}” er klar og valgt til analyse` : "✓ Modellen er hentet";
+    toast("Modellen er klar");
+  } catch (err) { msg.textContent = "✗ " + err.message; }
+  finally { obs.disconnect(); if (busyId) { await render(); refreshGeo(); } }
+}
 if (location.hash) setTimeout(() => { const t = document.querySelector(location.hash); t && t.scrollIntoView(); }, 50);

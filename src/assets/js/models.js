@@ -992,6 +992,39 @@ export async function installNative(id, onStatus = () => {}) {
   return adoptNative(id, list);
 }
 
+/**
+ * A model download still running in the engine (started before a tab change, or on another page): follows it with
+ * onStatus until it ends. → {id, rec} when one ran, else null. The desktop app records the model on completion as
+ * installNative would have done.
+ */
+export async function followNative(onStart = () => {}, onStatus = () => {}) {
+  await detect().catch(() => null);
+  const T = engine();
+  if (!T || !T.modelInstallProgress) return null;
+  let cur = await T.modelInstallProgress().catch(() => null);
+  if (!cur || !cur.running) return null;
+  const id = cur.progress && cur.progress.id;
+  onStart(id);
+  const say = (p) => {
+    if (p && p.phase === "download" && p.total) onStatus(`Henter ${p.file || ""} … ${Math.round((p.done / p.total) * 100)} % (${fmtMB(p.done)} af ${fmtMB(p.total)})`);
+    else if (p && p.phase === "labels") onStatus("Gør artslisten klar …");
+    else onStatus("Henter modellen …");
+  };
+  say(cur.progress);
+  for (;;) {
+    await new Promise((r) => setTimeout(r, 700));
+    cur = await T.modelInstallProgress().catch(() => null);
+    if (!cur || !cur.running) break;
+    say(cur.progress);
+  }
+  const err = cur && (cur.error || (cur.progress && cur.progress.error));
+  if (err) throw Object.assign(new Error(err), { id });
+  const list = await T.modelDownloads().catch(() => []);
+  const d = list.find((x) => x.id === id);
+  if (!d || !d.installed) throw Object.assign(new Error("Hentningen blev afbrudt"), { id });
+  return { id, rec: T.kind === "desktop" ? await adoptNative(id, list) : null };
+}
+
 /** Records for an installed engine model and its companions; the classifier becomes the active model. */
 export async function adoptNative(id, list) {
   const T = engine();

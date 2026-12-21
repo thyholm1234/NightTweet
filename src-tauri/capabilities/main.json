@@ -32,10 +32,12 @@
     "allow-gpu-pack-status",
     "allow-gpu-pack-install",
     "allow-gpu-pack-cancel",
+    "allow-gpu-pack-progress",
     "allow-gpu-pack-remove",
     "allow-model-downloads",
     "allow-model-install",
     "allow-model-install-cancel",
+    "allow-model-install-progress",
     "allow-model-remove",
     "allow-geo-scores",
     {

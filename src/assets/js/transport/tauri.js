@@ -65,6 +65,8 @@ export async function modelInstall(id, onProgress) {
   return call("model_install", { id, onProgress: ch });
 }
 export const modelInstallCancel = () => call("model_install_cancel");
+/** The model download running in the engine, also one started on another page: {running, progress: {id, phase, file, done, total}|null}. */
+export const modelInstallProgress = () => call("model_install_progress");
 export const modelRemove = (id) => call("model_remove", { id });
 /** Geomodel scores in that model's label order (week -1 = whole year). */
 export const geoScores = (model, lat, lon, week) => call("geo_scores", { model: model || null, lat, lon, week });
@@ -105,6 +107,8 @@ export async function gpuPackInstall(onProgress, own = false) {
   return call("gpu_pack_install", { own, onProgress: ch });
 }
 export const gpuPackCancel = () => call("gpu_pack_cancel");
+/** The install running in the engine, also one started on another page: {running, progress|null}. */
+export const gpuPackProgress = () => call("gpu_pack_progress");
 export const gpuPackRemove = () => call("gpu_pack_remove");
 
 /** "Share on the network": {running, port, urls[], token|null (once), qr_svg|null, user_count}. */

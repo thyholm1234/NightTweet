@@ -133,6 +133,11 @@ export async function modelInstall(id, onProgress = () => {}) {
     }
   }
 }
+/** The download running on the server, also one started on another page: {running, progress: {id, phase, file, done, total}|null}. */
+export async function modelInstallProgress() {
+  const j = (await api("GET", "/api/models/downloads")).job;
+  return { running: !!(j && j.running), progress: j ? { ...(j.progress || {}), id: j.id } : null, error: j && j.error };
+}
 export async function modelInstallCancel() {
   const r = await api("GET", "/api/models/downloads");
   if (r.job && r.job.running) await api("DELETE", `/api/models/downloads/${encodeURIComponent(r.job.id)}`);

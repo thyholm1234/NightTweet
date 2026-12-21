@@ -29,8 +29,18 @@ pub async fn model_install(
         *cur = Some(token.clone());
     }
     let engine = state.engine.clone();
+    if let Ok(mut g) = state.model_progress.lock() {
+        *g = Some(serde_json::json!({ "id": id }));
+    }
+    let shared = state.model_progress.clone();
+    let mid = id.clone();
     let out = tauri::async_runtime::spawn_blocking(move || {
         engine.install_model(&id, &token, &|p| {
+            if let Ok(mut g) = shared.lock() {
+                let mut v = serde_json::to_value(&p).unwrap_or_default();
+                v["id"] = serde_json::Value::String(mid.clone());
+                *g = Some(v);
+            }
             let _ = on_progress.send(p);
         })?;
         Ok::<_, nattraek_core::Error>(engine.downloads())
@@ -39,8 +49,28 @@ pub async fn model_install(
     if let Ok(mut cur) = state.model_job.lock() {
         *cur = None;
     }
-    out.map_err(|e| ApiError::new("internal", e.to_string()))?
-        .map_err(Into::into)
+    let out = out
+        .map_err(|e| ApiError::new("internal", e.to_string()))?
+        .map_err(ApiError::from);
+    // a page opened after a tab change learns the outcome from model_progress (running: false, progress.error)
+    if let Ok(mut g) = state.model_progress.lock() {
+        *g = match &out {
+            Ok(_) => None,
+            Err(e) => {
+                tracing::warn!("model download failed: {}", e.message);
+                Some(serde_json::json!({ "error": e.message, "code": e.code }))
+            }
+        };
+    }
+    out
+}
+
+/// The model download in progress (started from any page): {running, progress: {id, phase, file, done, total}|null}.
+#[tauri::command]
+pub fn model_install_progress(state: State<'_, AppState>) -> serde_json::Value {
+    let running = state.model_job.lock().map(|c| c.is_some()).unwrap_or(false);
+    let progress = state.model_progress.lock().ok().and_then(|g| g.clone());
+    serde_json::json!({ "running": running, "progress": progress })
 }
 
 #[tauri::command]

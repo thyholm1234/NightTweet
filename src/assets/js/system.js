@@ -312,19 +312,26 @@ $("[data-bench]").addEventListener("click", async (ev) => {
   bInstall.addEventListener("click", () => run(false));
   // the reused CUDA/cuDNN do not work with this card: fetch NVIDIA's own copies instead
   bOwn.addEventListener("click", () => run(true));
-  async function run(own) {
+  const busyUi = () => {
     bInstall.hidden = true; bOwn.hidden = true; bRemove.hidden = true; bCancel.hidden = false; bar.hidden = false;
     q("[data-gpu-pack-licence]").hidden = true;
+  };
+  let cancelling = false;
+  const onProg = (p) => {
+    if (cancelling) return;
+    if (!p || p.count == null) { text.textContent = "Henter GPU-pakken …"; return; }
     const fill = bar.firstElementChild;
+    const share = p.total ? p.done / p.total : 0;
+    const pct = Math.round(((p.index + (p.phase === "extract" ? 1 : share * 0.9)) / p.count) * 100);
+    fill.style.width = pct + "%"; bar.setAttribute("aria-valuenow", String(pct));
+    text.textContent = p.phase === "download"
+      ? `Henter ${p.archive} (${p.index + 1} af ${p.count}): ${fmtBytes(p.done)} af ${fmtBytes(p.total)}`
+      : p.phase === "extract" ? `Pakker ${p.archive} ud …` : "Færdig";
+  };
+  async function run(own) {
+    busyUi(); cancelling = false;
     try {
-      const s = await gpuPackInstall((p) => {
-        const share = p.total ? p.done / p.total : 0;
-        const pct = Math.round(((p.index + (p.phase === "extract" ? 1 : share * 0.9)) / p.count) * 100);
-        fill.style.width = pct + "%"; bar.setAttribute("aria-valuenow", String(pct));
-        text.textContent = p.phase === "download"
-          ? `Henter ${p.archive} (${p.index + 1} af ${p.count}): ${fmtBytes(p.done)} af ${fmtBytes(p.total)}`
-          : p.phase === "extract" ? `Pakker ${p.archive} ud …` : "Færdig";
-      }, own);
+      const s = await gpuPackInstall(onProg, own);
       show(s);
       if (s.restart) return;   // ONNX Runtime for CUDA is used from the next start
       const es = await T.engineStatus().catch(() => null);
@@ -338,11 +345,29 @@ $("[data-bench]").addEventListener("click", async (ev) => {
       show(st, e.code === "cancelled" ? "Hentningen blev annulleret. Allerede hentede dele genbruges næste gang." : "Hentningen mislykkedes: " + esc(e.message || String(e)));
     }
   }
-  bCancel.addEventListener("click", () => { gpuPackCancel().catch(() => {}); text.textContent = "Annullerer …"; });
+  bCancel.addEventListener("click", () => { cancelling = true; gpuPackCancel().catch(() => {}); text.textContent = "Annullerer …"; });
   bRemove.addEventListener("click", async () => {
     try { await gpuPackRemove(); show(await gpuPackStatus(), "GPU-pakken er fjernet. Grafikkortet bruges ikke længere fra næste start."); }
     catch (e) { text.textContent = "Kunne ikke fjerne: " + (e.message || e); }
   });
+  // an install started earlier (on this or another page) keeps running in the engine: follow it here
+  if (T.gpuPackProgress) {
+    const cur = await T.gpuPackProgress().catch(() => null);
+    if (cur && cur.running) {
+      busyUi(); onProg(cur.progress);
+      let c;
+      for (;;) {
+        await new Promise((r) => setTimeout(r, 700));
+        c = await T.gpuPackProgress().catch(() => null);
+        if (!c || !c.running) break;
+        onProg(c.progress);
+      }
+      const s = await gpuPackStatus();
+      const err = c && c.progress && c.progress.error;
+      show(s, err && c.progress.code !== "cancelled" ? "Hentningen mislykkedes: " + esc(err)
+        : (cancelling || err) && !s.installed ? "Hentningen blev annulleret. Allerede hentede dele genbruges næste gang." : undefined);
+    }
+  }
 })();
 
 // desktop app only: share the engine on the network

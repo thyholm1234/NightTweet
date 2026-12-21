@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-model-install-progress"
+description = "Enables the model_install_progress command without any pre-configured scope."
+commands.allow = ["model_install_progress"]
+
+[[permission]]
+identifier = "deny-model-install-progress"
+description = "Denies the model_install_progress command without any pre-configured scope."
+commands.deny = ["model_install_progress"]

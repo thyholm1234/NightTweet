@@ -88,10 +88,12 @@ pub fn run() {
             commands::gpu_pack::gpu_pack_status,
             commands::gpu_pack::gpu_pack_install,
             commands::gpu_pack::gpu_pack_cancel,
+            commands::gpu_pack::gpu_pack_progress,
             commands::gpu_pack::gpu_pack_remove,
             commands::downloads::model_downloads,
             commands::downloads::model_install,
             commands::downloads::model_install_cancel,
+            commands::downloads::model_install_progress,
             commands::downloads::model_remove,
             commands::downloads::geo_scores,
         ])
