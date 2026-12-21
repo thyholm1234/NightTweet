@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "title": "Piberguide",
+  "about": "Trin-for-trin-bestemmelse af pibers trækkald ud fra målinger i spektrogrammet. Kriterier og tal er gengivet kort efter de to primærkilder; læs kilderne for metode, forbehold og eksempler. Opbygningen følger to regneark (Værktøj til Piberbestemmelse) lavet af Nattræks bruger.",
+  "sources": {
+    "boehmer2024": {
+      "short": "Böhmer 2024",
+      "title": "Bestemmelse af bjergpiber på stemmen – hvad skal der til?",
+      "author": "Henrik Böhmer",
+      "year": 2024,
+      "publisher": "Netfugl.dk",
+      "url": "https://beta.netfugl.dk/artikler/3076/bestemmelse-af-bjergpiber-paa-stemmen-hvad-skal-der-til"
+    },
+    "martin2013": {
+      "short": "Martin 2013",
+      "title": "Identification of Olive-backed and Tree Pipit by call",
+      "author": "Ralph Martin",
+      "year": 2013,
+      "publisher": "avesrares.wordpress.com",
+      "url": "https://avesrares.wordpress.com/2013/09/27/identification-of-olive-backed-and-tree-pipit-by-call/"
+    }
+  },
+  "species": {
+    "engpiber": { "da": "Engpiber", "sci": "Anthus pratensis" },
+    "bjergpiber": { "da": "Bjergpiber", "sci": "Anthus spinoletta" },
+    "skaerpiber": { "da": "Skærpiber", "sci": "Anthus petrosus" },
+    "skovpiber": { "da": "Skovpiber", "sci": "Anthus trivialis" },
+    "tajgapiber": { "da": "Tajgapiber", "sci": "Anthus hodgsoni" }
+  },
+  "otherPipits": ["Rødstrubet piber", "Markpiber", "Storpiber", "Tundrapiber"],
+  "checks": [
+    { "id": "clean", "text": "Kaldet står frit: ingen andre lyde oven i, og det er ikke klippet (overstyret) i bølgeformen.", "source": null },
+    { "id": "whole", "text": "Hele kaldet er med i vinduet – start, slut og de svageste dele. Sæt ‘Omkring markeringen’ op, hvis kanten skærer.", "source": null },
+    { "id": "res", "text": "Brug en FFT, der viser modulationerne (de små svingninger) adskilt i tid – prøv 256 eller 512. Frekvens fra ca. 3000 til 11000 Hz giver plads.", "source": null },
+    { "id": "several", "text": "Mål helst flere kald fra samme fugl. Ét kald kan ligge uden for det normale; gennemsnittet af mindst tre kald er mere sikkert.", "source": "martin2013" }
+  ],
+  "groups": [
+    {
+      "id": "esb",
+      "name": "Eng-, Skær- eller Bjergpiber",
+      "species": ["engpiber", "skaerpiber", "bjergpiber"],
+      "hint": "Korte, tynde enkeltkald (‘ist’, ‘fist’), ofte et par stykker efter hinanden.",
+      "source": "boehmer2024",
+      "inputs": [
+        { "id": "start", "label": "Startfrekvens", "unit": "kHz", "pick": "f", "how": "Frekvensen hvor kaldet begynder (kaldets første tydelige del)." },
+        { "id": "high", "label": "Højeste frekvens", "unit": "kHz", "pick": "f", "how": "Kaldets højeste punkt." },
+        { "id": "end", "label": "Slutfrekvens", "unit": "kHz", "pick": "f", "how": "Frekvensen hvor kaldet slutter." },
+        { "id": "nmod", "label": "Antal modulationer", "unit": "", "pick": null, "how": "Tæl toppene (svingningerne) i kaldet og træk én fra – altså antal mellemrum mellem første og sidste top." },
+        { "id": "dur", "label": "Varighed", "unit": "ms", "pick": null, "how": "Kaldets længde fra start til slut i millisekunder. Træk en måleramme stramt om kaldet og brug dens varighed." }
+      ],
+      "values": [
+        { "id": "v1", "label": "Værdi 1", "formula": "varighed (ms) × antal modulationer ÷ startfrekvens (kHz)" },
+        { "id": "v2", "label": "Værdi 2", "formula": "varighed (ms) × antal modulationer × højeste frekvens (kHz) ÷ startfrekvens (kHz)" }
+      ],
+      "formulaNote": "Værdi 2 deles med startfrekvensen som i kildens formel. Forholdet Værdi 2 ÷ Værdi 1 i tabellen svarer til højeste frekvens i kHz (5–8) for alle tre arter, hvilket bekræfter det.",
+      "tables": [
+        {
+          "id": "single",
+          "label": "Pr. kald",
+          "rows": {
+            "v1": { "engpiber": [12.11, 29.01, 46.86], "bjergpiber": [39.43, 96.34, 178.07], "skaerpiber": [65.68, 139.97, 272.07] },
+            "v2": { "engpiber": [63.13, 190.14, 290.04], "bjergpiber": [271.18, 652.10, 1132.00], "skaerpiber": [423.44, 1095.17, 2087.58] }
+          },
+          "cols": "min, middel, maks"
+        }
+      ],
+      "caveats": [
+        "Bjergpiber og Skærpiber overlapper i begge værdier: et kald, der passer på begge, kan ikke bestemmes ud fra tallene alene.",
+        "Værdier mellem Engpibers maksimum og de to andre arters minimum er uden for kildens materiale – vær forsigtig.",
+        "Tallene gælder kald målt som i kilden. Læs artiklen for måleteknik og eksempler."
+      ]
+    },
+    {
+      "id": "st",
+      "name": "Skov- eller Tajgapiber",
+      "species": ["skovpiber", "tajgapiber"],
+      "hint": "Længere, hæse, faldende ‘spiiz’-kald med tydelig ru modulation.",
+      "source": "martin2013",
+      "inputs": [
+        { "id": "msf", "label": "Startfrekvens (punkt 2)", "unit": "kHz", "pick": "f", "how": "Gennemsnitlig startfrekvens: midt i modulationerne på det første sted, hvor kaldet er symmetrisk om midten (til venstre for punktet er modulationen skæv)." },
+        { "id": "t2", "label": "Tidspunkt for punkt 2", "unit": "s", "pick": "t", "how": "Tiden for punkt 2." },
+        { "id": "endf", "label": "Slutfrekvens (punkt 3)", "unit": "kHz", "pick": "f", "how": "Midt i modulationerne i kaldets højre del, ca. to tredjedele inde og væk fra knæk. Det præcise tidspunkt ændrer ikke hældningen meget." },
+        { "id": "t3", "label": "Tidspunkt for punkt 3", "unit": "s", "pick": "t", "how": "Tiden for punkt 3." },
+        { "id": "nmod", "label": "Antal modulationer der måles på", "unit": "", "pick": null, "how": "Antal mellemrum mellem første og sidste markerede top (toppe − 1). Brug mindst fem tydelige modulationer; har kaldet to tempi, så den hurtigste del." },
+        { "id": "tfirst", "label": "Top af første modulation", "unit": "s", "pick": "t", "how": "Tiden for toppen af den første modulation, du tæller fra." },
+        { "id": "tlast", "label": "Top af sidste modulation", "unit": "s", "pick": "t", "how": "Tiden for toppen af den sidste modulation, du tæller til." },
+        { "id": "high", "label": "Højeste frekvens (valgfri)", "unit": "kHz", "pick": "f", "optional": true, "how": "Kaldets højeste punkt. Afhænger meget af optagelsens kvalitet og indstillinger, så det tæller kun som støtte." }
+      ],
+      "values": [
+        { "id": "msf", "label": "Startfrekvens", "unit": "kHz", "formula": "punkt 2" },
+        { "id": "high", "label": "Højeste frekvens", "unit": "kHz", "formula": "målt", "optional": true },
+        { "id": "grad", "label": "Hældning", "unit": "kHz/s", "formula": "(startfrekvens − slutfrekvens) ÷ (tid 3 − tid 2); positiv = faldende" },
+        { "id": "p1", "label": "Parameter 1", "unit": "", "formula": "hældning × startfrekvens" },
+        { "id": "mod", "label": "Længde af én modulation", "unit": "ms", "formula": "(top sidste − top første) ÷ antal modulationer × 1000" },
+        { "id": "p2", "label": "Parameter 2", "unit": "", "formula": "startfrekvens × hældning × længde af én modulation" }
+      ],
+      "tables": [
+        {
+          "id": "single",
+          "label": "Enkelte kald",
+          "note": "Skovpiber: alle optagelser (n = 221 kald, vestlig og østlig bestand). Tajgapiber: n = 190 kald.",
+          "cols": "min, middel, maks, spredning",
+          "rows": {
+            "msf": { "skovpiber": [4.8, 6.7, 7.7, 0.38], "tajgapiber": [7.1, 7.8, 8.7, 0.33] },
+            "high": { "skovpiber": [5.5, 7.5, 8.5, 0.45], "tajgapiber": [7.6, 8.5, 9.4, 0.36] },
+            "grad": { "skovpiber": [-6.1, 5.9, 13.0, 2.70], "tajgapiber": [5.6, 11.9, 27.4, 3.67] },
+            "p1": { "skovpiber": [-35, 40, 89, 19], "tajgapiber": [41, 94, 211, 31] },
+            "mod": { "skovpiber": [4.4, 5.9, 8.0, 0.55], "tajgapiber": [6.8, 9.1, 12.6, 0.80] },
+            "p2": { "skovpiber": [-185, 230, 553, 116], "tajgapiber": [365, 826, 2163, 276] }
+          }
+        },
+        {
+          "id": "series",
+          "label": "Gennemsnit af en serie kald",
+          "note": "Gennemsnit pr. optagelse. Skovpiber n = 63 optagelser, Tajgapiber n = 48.",
+          "cols": "min, middel, maks, spredning",
+          "rows": {
+            "msf": { "skovpiber": [5.9, 6.8, 7.6, 0.35], "tajgapiber": [7.2, 7.8, 8.6, 0.33] },
+            "high": { "skovpiber": [6.5, 7.5, 8.4, 0.38], "tajgapiber": [7.7, 8.5, 9.3, 0.37] },
+            "grad": { "skovpiber": [1.8, 6.1, 10.6, 2.0], "tajgapiber": [8.4, 12.5, 22.0, 3.64] },
+            "p1": { "skovpiber": [12, 42, 72, 15], "tajgapiber": [62, 98, 187, 32] },
+            "mod": { "skovpiber": [4.6, 5.9, 7.7, 0.49], "tajgapiber": [7.3, 9.2, 11.6, 0.67] },
+            "p2": { "skovpiber": [82, 243, 440, 84], "tajgapiber": [565, 852, 2100, 303] }
+          }
+        }
+      ],
+      "subsets": {
+        "note": "Kilden opdeler også Skovpiber i vestlig bestand (n = 204) og østlig bestand (n = 17, A. t. trivialis + haringtoni); guiden bruger ‘alle optagelser’."
+      },
+      "exclude": [
+        { "id": "bent", "text": "Kaldet er krumt eller knækket (ikke et nogenlunde lige, faldende bånd)." },
+        { "id": "short", "text": "Kaldet er meget kort." },
+        { "id": "slow", "text": "Én modulation varer over 14 ms – det er en anden kaldtype, som tallene ikke gælder for." }
+      ],
+      "aural": [
+        "Tajgapiber: højere, falder hurtigt i tone, kan miste sin ruhed mod slutningen; styrken kan tage af eller til gennem kaldet.",
+        "Skovpiber: grovere og mere ru, et bredt faldende bånd med nogenlunde jævn styrke, falder langsomt.",
+        "Tajgapiber har typisk langsommere modulation (ca. 10–15 pr. kald) end Skovpiber (ca. 15–25), men kaldets længde i sig selv afgør ikke noget.",
+        "Rødstrubet piber kan ligne i tonehøjde og hældning, men lyder mere klemt.",
+        "Skovpiber trækker især i september, Tajgapiber især i oktober."
+      ],
+      "caveats": [
+        "Ligger én af værdierne uden for en arts interval, passer kaldet ikke på den art. Ligger den uden for begge, skal kaldet ikke bestemmes.",
+        "Enkeltkald overlapper mellem arterne – selv for Parameter 2. Gennemsnit af mindst tre kald fra samme fugl overlapper ifølge kilden ikke.",
+        "Parameter 1 kan bruges selv på dårligere optagelser.",
+        "Målinger afhænger af optagelsens kvalitet og af spektrogrammets indstillinger (kilden brugte Raven). Højeste frekvens er mest følsom."
+      ]
+    }
+  ]
+}

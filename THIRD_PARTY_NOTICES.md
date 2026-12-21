@@ -56,6 +56,7 @@ unchanged files from that server (checked against the same SHA-256) and run them
 | Danish species names | `tools/labels/BirdNET_GLOBAL_6K_V2.4_Labels_da.txt`, generated `src/assets/js/species-da.js` | BirdNET-Analyzer v2.4.0 label files | CC BY-NC-SA 4.0 (same as the BirdNET model) |
 | Test clips and the README screenshot recording | `tests/golden/clips` | Recordists on [xeno-canto](https://xeno-canto.org); per-file credit in `tests/golden/SOURCES.md` | CC0, CC BY-NC-SA 4.0 (as listed per file) |
 | Nighthawk species list, eBird taxonomy, calibrations | used by `tools/convert` | [bmvandoren/Nighthawk](https://github.com/bmvandoren/Nighthawk) | CC BY-NC 4.0 |
+| Pipit call criteria and range tables (Piberguide) | `src/assets/data/piber-guide.json`, used by `src/assets/js/piber-guide.js` | Henrik Böhmer (2024), [Bestemmelse af bjergpiber på stemmen – hvad skal der til?](https://beta.netfugl.dk/artikler/3076/bestemmelse-af-bjergpiber-paa-stemmen-hvad-skal-der-til), Netfugl.dk; Ralph Martin (2013), [Identification of Olive-backed and Tree Pipit by call](https://avesrares.wordpress.com/2013/09/27/identification-of-olive-backed-and-tree-pipit-by-call/). Structure from two worksheets ("Værktøj til Piberbestemmelse") made by a Nattræk user | Facts (formulas and measured ranges) cited with attribution; the criteria are paraphrased in Danish, no text from the articles is copied. Each criterion links to its source |
 
 ## Software
 

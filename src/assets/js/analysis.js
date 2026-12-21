@@ -3,6 +3,7 @@
 import { $, $$, esc, toast, fmtClock } from "./common.js";
 import { makeLut, COLORMAPS } from "./render.js";
 import { analyse, ensureModel } from "./models.js";
+import { mountPiberGuide, isPipit } from "./piber-guide.js";
 
 const DB_FLOOR = -120, DB_CEIL = -15;
 const nf = (x, d = 1) => (Number.isFinite(x) ? x.toLocaleString("da-DK", { minimumFractionDigits: d, maximumFractionDigits: d }) : "–");
@@ -187,6 +188,12 @@ export async function openAnalysis(ctx) {
         <p class="an-hover mono" id="an-hover" data-an-hover aria-live="off">Hold musen over spektrogrammet for tid, frekvens og niveau.</p>
       </div>
       <div class="an-side">
+        <div class="an-tabs" role="tablist" aria-label="Sidepanel">
+          <button class="an-tab" type="button" role="tab" id="an-tab-m" aria-selected="true" aria-controls="an-panel-m" data-an-tab="m">Målinger</button>
+          <button class="an-tab" type="button" role="tab" id="an-tab-pg" aria-selected="false" aria-controls="an-panel-pg" data-an-tab="pg">Piberguide${ctx.hint && isPipit(ctx.hint) ? ` <span class="an-tab-dot" title="Modellen fandt ${esc(ctx.hint.label)} her">●</span>` : ""}</button>
+        </div>
+        <div class="an-panel" id="an-panel-pg" role="tabpanel" aria-labelledby="an-tab-pg" data-an-panel="pg" hidden></div>
+        <div class="an-panel" id="an-panel-m" role="tabpanel" aria-labelledby="an-tab-m" data-an-panel="m">
         <section aria-labelledby="an-m1"><h3 id="an-m1">Måling af markeringen</h3><dl class="an-dl" data-an-sel></dl></section>
         <section aria-labelledby="an-m2"><h3 id="an-m2">Måleramme <span class="small muted">(træk i spektrogrammet)</span></h3>
           <dl class="an-dl" data-an-meas><dd class="muted">Træk en ramme omkring et kald for at måle varighed, frekvenser og niveau.</dd></dl>
@@ -211,6 +218,7 @@ export async function openAnalysis(ctx) {
             <button class="btn btn-sm" type="button" data-an-csv>Målinger (.csv)</button>
           </div>
         </section>
+        </div>
       </div>
     </div>`;
   document.body.appendChild(dlg);
@@ -313,6 +321,12 @@ export async function openAnalysis(ctx) {
     if (m) html += `<span class="an-meas" style="left:${xOf(m.t0) * 100}%;width:${(xOf(m.t1) - xOf(m.t0)) * 100}%;top:${yOf(m.f1) * 100}%;height:${(yOf(m.f0) - yOf(m.f1)) * 100}%"></span>`;
     // the line the slope is measured along: from the start of the drag to where it was let go
     if (m && m.from && m.to) html += `<svg class="an-slope" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="${xOf(m.from.t) * 100}" y1="${yOf(m.from.f) * 100}" x2="${xOf(m.to.t) * 100}" y2="${yOf(m.to.f) * 100}"/></svg>`;
+    // points set from the pipit guide (start, end, modulation tops …)
+    for (const k of st.marks || []) {
+      if (k.t != null && k.f != null) html += `<span class="an-mark" style="left:${xOf(k.t) * 100}%;top:${yOf(k.f) * 100}%" title="${esc(k.label)}"><b>${esc(k.short || "")}</b></span>`;
+      else if (k.t != null) html += `<span class="an-mark-t" style="left:${xOf(k.t) * 100}%" title="${esc(k.label)}"><b>${esc(k.short || "")}</b></span>`;
+      else if (k.f != null) html += `<span class="an-mark-f" style="top:${yOf(k.f) * 100}%" title="${esc(k.label)}"><b>${esc(k.short || "")}</b></span>`;
+    }
     if (st.cross) html += `<span class="an-cx" style="left:${st.cross.x * 100}%"></span><span class="an-cy" style="top:${st.cross.y * 100}%"></span>`;
     el.ov.innerHTML = html;
   }
@@ -389,7 +403,13 @@ export async function openAnalysis(ctx) {
     readout(p);
   });
   el.plot.addEventListener("pointerleave", () => { if (!drag) { st.cross = null; drawOverlay(); } });
-  el.plot.addEventListener("pointerdown", (e) => { if (e.button !== 0) return; el.plot.setPointerCapture(e.pointerId); drag = { p: pt(e) }; st.meas = null; });
+  // the pipit guide can ask for one point: the next click (or Enter on the keyboard cross) answers it
+  const endPick = (v) => { const cb = st.pick; st.pick = null; el.plot.classList.toggle("is-picking", false); if (cb) cb(v); };
+  el.plot.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    if (st.pick) { e.preventDefault(); const p = pt(e); endPick({ t: tAt(p.x), f: fAt(p.y) }); return; }
+    el.plot.setPointerCapture(e.pointerId); drag = { p: pt(e) }; st.meas = null;
+  });
   el.plot.addEventListener("pointerup", (e) => {
     if (!drag) return;
     const p = pt(e);
@@ -404,10 +424,12 @@ export async function openAnalysis(ctx) {
     else if (e.key === "ArrowUp") c.y -= stepK; else if (e.key === "ArrowDown") c.y += stepK;
     else if (e.key === "Enter") {
       e.preventDefault();
+      if (st.pick) { endPick({ t: tAt(c.x), f: fAt(c.y) }); return; }
       if (!st.corner) { st.corner = { ...c }; el.hover.textContent = "Første hjørne sat – flyt krydset og tryk Enter igen."; }
       else { const a = st.corner; st.corner = null; st.meas = { t0: Math.min(tAt(a.x), tAt(c.x)), t1: Math.max(tAt(a.x), tAt(c.x)), f0: Math.min(fAt(a.y), fAt(c.y)), f1: Math.max(fAt(a.y), fAt(c.y)), from: { t: tAt(a.x), f: fAt(a.y) }, to: { t: tAt(c.x), f: fAt(c.y) } }; measureBox(); drawOverlay(); }
       return;
-    } else if (e.key === "Escape" && st.meas) { e.stopPropagation(); st.meas = null; st.corner = null; measureBox(); drawOverlay(); return; }
+    } else if (e.key === "Escape" && st.pick) { e.stopPropagation(); endPick(null); return; }
+    else if (e.key === "Escape" && st.meas) { e.stopPropagation(); st.meas = null; st.corner = null; measureBox(); drawOverlay(); return; }
     else return;
     e.preventDefault();
     c.x = Math.max(0, Math.min(1, c.x)); c.y = Math.max(0, Math.min(1, c.y));
@@ -526,8 +548,41 @@ export async function openAnalysis(ctx) {
     toast("Målinger gemt som CSV");
   }
 
+  // ---- side panel tabs: measurements | pipit guide
+  let guide = null;
+  function showTab(name) {
+    for (const b of $$("[data-an-tab]", dlg)) b.setAttribute("aria-selected", String(b.dataset.anTab === name));
+    for (const pn of $$("[data-an-panel]", dlg)) pn.hidden = pn.dataset.anPanel !== name;
+    dlg.classList.toggle("has-guide", name === "pg");
+    if (name !== "pg" && st.pick) endPick(null);
+    if (name === "pg" && !guide) {
+      guide = mountPiberGuide(q("[data-an-panel=pg]"), {
+        hint: ctx.hint || null,
+        rel: (t) => t - sel.t0,
+        measure: () => st.meas,
+        pick: (label) => new Promise((resolve) => {
+          if (st.pick) endPick(null);
+          st.pick = resolve; el.plot.classList.toggle("is-picking", true);
+          el.hover.textContent = `Klik i spektrogrammet: ${label} (Esc fortryder)`;
+          el.plot.focus();
+        }),
+        // the guide counts time from the marking's start
+        setMarks: (marks) => { st.marks = marks.map((k) => ({ ...k, t: k.t == null ? null : k.t + sel.t0 })); drawOverlay(); },
+        setBand: (lo, hi) => { st.fLo = Math.max(0, lo); st.fHi = Math.min(nyq, hi); setInputs(); refresh(false); },
+        onUse: ctx.onUse ? (label) => { ctx.onUse(label, sel); close(); } : null,
+      });
+    }
+  }
+  for (const b of $$("[data-an-tab]", dlg)) b.addEventListener("click", () => showTab(b.dataset.anTab));
+  dlg.addEventListener("close", () => endPick(null));
+  q(".an-tabs").addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    const next = q('[data-an-tab][aria-selected="false"]'); showTab(next.dataset.anTab); next.focus();
+  });
+
   dlg.showModal();
+  if (ctx.guide) showTab("pg");
   await refresh(true);
-  q("[data-an-close]").focus();
+  if (!ctx.guide) q("[data-an-close]").focus();
   return { close };
 }

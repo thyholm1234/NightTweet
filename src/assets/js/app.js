@@ -24,6 +24,7 @@ await requireLogin();   // server mode: no session → /login/
 startSync().catch(() => {});
 window.addEventListener("nattraek:synced", () => { fillProjects().catch(() => {}); statsView && statsView.refresh(); });
 import { openAnalysis, exportWav } from "./analysis.js";
+import { isPipit } from "./piber-guide.js";
 
 initShell();
 maybeShowOnboarding();
@@ -826,7 +827,7 @@ function renderDets() {
   const rows = vis.slice(0, 1500).map((d, i) => `<tr data-t="${d.t}">
       <td class="mono">${fmtClock(wallAt(d.t))}</td><td>${esc(d.label)}${d.n > 1 ? ` <span class="muted small" title="${d.n} lydstykker i træk lagt sammen til én hændelse">×${d.n}</span>` : ""}</td>
       <td><span class="conf"><i style="width:${Math.round(d.conf * 100)}%"></i></span>${Math.round(d.conf * 100)}%</td>${multi ? `<td class="muted">${esc(d.m || "")}</td>` : ""}
-      <td class="det-acts" data-i="${i}"><button class="btn btn-sm" type="button" data-use="${i}" title="Sæt arten i indtastningen">Brug</button><button class="btn btn-sm btn-icon${d.ok ? " is-on" : ""}" type="button" data-ok title="${d.ok ? "Bekræftet – vises altid" : "Bekræft fundet (vises altid, også under tærsklen)"}" aria-label="Bekræft">✓</button><button class="btn btn-sm btn-icon" type="button" data-fix title="Ret arten" aria-label="Ret arten">✎</button><button class="btn btn-sm btn-icon" type="button" data-del title="Slet fundet" aria-label="Slet fundet">✕</button>${d.sci ? `<a class="btn btn-sm btn-icon" data-xc href="https://xeno-canto.org/explore?query=${encodeURIComponent(d.sci)}" target="_blank" rel="noopener" title="Hør referencekald af ${esc(d.sci)} på xeno-canto">xc</a>` : ""}</td></tr>`).join("");
+      <td class="det-acts" data-i="${i}"><button class="btn btn-sm" type="button" data-use="${i}" title="Sæt arten i indtastningen">Brug</button><button class="btn btn-sm btn-icon${d.ok ? " is-on" : ""}" type="button" data-ok title="${d.ok ? "Bekræftet – vises altid" : "Bekræft fundet (vises altid, også under tærsklen)"}" aria-label="Bekræft">✓</button><button class="btn btn-sm btn-icon" type="button" data-fix title="Ret arten" aria-label="Ret arten">✎</button><button class="btn btn-sm btn-icon" type="button" data-del title="Slet fundet" aria-label="Slet fundet">✕</button>${d.sci ? `<a class="btn btn-sm btn-icon" data-xc href="https://xeno-canto.org/explore?query=${encodeURIComponent(d.sci)}" target="_blank" rel="noopener" title="Hør referencekald af ${esc(d.sci)} på xeno-canto">xc</a>` : ""}${isPipit(d) ? `<button class="btn btn-sm" type="button" data-pg title="Åbn fundet i analysevinduet med piberguiden">Piber</button>` : ""}</td></tr>`).join("");
   el.detTable.querySelector("tbody").innerHTML = rows;
 }
 /** The raw hits behind a shown (maybe merged) detection: same species and model inside its time span. */
@@ -844,6 +845,13 @@ el.detTable.addEventListener("click", (e) => {
   const d = cell ? VIS[+cell.dataset.i] : null;
   if (d && e.target.closest("[data-xc]")) {
     if (isNative()) { e.preventDefault(); openUrl(e.target.closest("[data-xc]").href).catch(() => {}); }
+    return;
+  }
+  if (d && e.target.closest("[data-pg]")) {
+    // the detection's stretch (at least 1 s) as the marking, then the analysis window with the pipit guide
+    goTo(d.t);
+    setSelection(fullSel(d.t, Math.min(S.src.duration, d.t + Math.max(1, d.dur || 0))));
+    openSelection({ guide: true });
     return;
   }
   if (d && e.target.closest("[data-ok]")) { editDets(d, (x) => [{ ...x, ok: !d.ok }]); return; }
