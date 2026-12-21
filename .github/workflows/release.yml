@@ -5,23 +5,41 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  # a manual run can pick platforms; with a tag name it also makes the draft release (the tag is made on publish)
   workflow_dispatch:
+    inputs:
+      platforms:
+        description: "Platforme (kommasepareret: linux,windows,macos)"
+        default: "linux,windows,macos"
+      tag:
+        description: "Tag for udkastet, fx v2.0.0-alpha.3 (tomt = kun byg)"
+        default: ""
 
 permissions:
   contents: write
 
 jobs:
+  plan:
+    # which platforms to build: all on a tag push, the chosen ones on a manual run
+    runs-on: ubuntu-22.04
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        env:
+          WANT: ${{ inputs.platforms || 'linux,windows,macos' }}
+          ALL: '[{"name": "linux", "os": "ubuntu-22.04", "variant": "standard", "ort": "cpu", "ortsrc": "libonnxruntime.so.1.31.1", "ortdst": "ort/libonnxruntime.so.1", "features": "cuda,tensorrt", "bundles": "appimage,deb,rpm"}, {"name": "windows", "os": "windows-latest", "variant": "standard", "ort": "win-cpu", "ortsrc": "*.dll", "ortdst": "ort/", "features": "cuda,tensorrt", "bundles": "nsis,msi"}, {"name": "macos", "os": "macos-15", "variant": "standard", "ort": "osx-arm64", "ortsrc": "libonnxruntime.1.31.1.dylib", "ortdst": "ort/libonnxruntime.dylib", "features": "coreml", "bundles": "dmg,app"}]'
+        run: |
+          echo "matrix=$(jq -c --arg want ",$WANT," '{include: [.[] | select(.name as $n | $want | contains("," + $n + ","))]}' <<< "$ALL")" >> "$GITHUB_OUTPUT"
+
   build:
+    # One small installer per platform (ADR-025): the CPU build of ONNX Runtime and no models. The app fetches the
+    # models on first use, and on an NVIDIA computer the GPU pack (CUDA, cuDNN and ONNX Runtime for CUDA) when the
+    # person asks for it. The CUDA provider is compiled in and used once that runtime is there. The list is in plan.
+    needs: plan
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          # One small installer per platform (ADR-025): the CPU build of ONNX Runtime and no models. The app fetches the
-          # models on first use, and on an NVIDIA computer the GPU pack (CUDA, cuDNN and ONNX Runtime for CUDA) when the
-          # person asks for it. The CUDA provider is compiled in and used once that runtime is there.
-          - { name: linux, os: ubuntu-22.04, variant: standard, ort: cpu, ortsrc: "libonnxruntime.so.1.31.1", ortdst: "ort/libonnxruntime.so.1", features: "cuda,tensorrt", bundles: "appimage,deb,rpm" }
-          - { name: windows, os: windows-latest, variant: standard, ort: win-cpu, ortsrc: "*.dll", ortdst: "ort/", features: "cuda,tensorrt", bundles: "nsis,msi" }
-          - { name: macos, os: macos-15, variant: standard, ort: osx-arm64, ortsrc: "libonnxruntime.1.31.1.dylib", ortdst: "ort/libonnxruntime.dylib", features: "coreml", bundles: "dmg,app" }
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -131,8 +149,8 @@ jobs:
           if-no-files-found: error
 
   publish:
-    # a manual run (workflow_dispatch) only builds; the draft release needs a v* tag
-    if: startsWith(github.ref, 'refs/tags/v')
+    # a draft release for a v* tag push, or for a manual run that names a tag (without one it only builds)
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
     needs: build
     runs-on: ubuntu-22.04
     steps:
@@ -142,12 +160,14 @@ jobs:
           pattern: installers-*
           path: artifacts
       - name: Updater manifests (one channel per variant)
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           mkdir -p artifacts/standard manifests
           cp artifacts/installers-*/* artifacts/standard/
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${TAG#v}"
           python3 tools/release/make_latest.py --version "$VERSION" --notes "Se udgivelsen på GitHub" \
-            --repo "$GITHUB_REPOSITORY" --tag "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" --tag "$TAG" \
             --variant standard=artifacts/standard --out manifests || echo "no signed installers: manifests skipped"
       - name: Checksums
         run: |
@@ -156,7 +176,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           draft: true
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          target_commitish: ${{ github.sha }}
+          prerelease: ${{ contains(inputs.tag || github.ref_name, '-') }}
           generate_release_notes: true
           files: |
             artifacts/installers-*/*
