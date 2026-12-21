@@ -1,18 +1,22 @@
 name: Release
 
-# A tag v* builds signed installers for every platform and attaches them, with the updater manifests, to a DRAFT
-# release. Nothing is published until a person has looked at it and pressed the button.
+# Pushing a tag v* releases it:
+#   git tag v2.0.0-alpha.5 && git push origin v2.0.0-alpha.5
+# builds the Linux and Windows installers, publishes them (a pre-release when the version has a "-") with the
+# updater manifests, and updates the Flatpak repo on GitHub Pages (flatpak-repo.yml). docker.yml builds the image for
+# the same tag. The tag must be pushed by a person: the workflow's own token may not create tags on commits that
+# change workflows. A manual run only builds (any platforms, macOS too) and keeps the installers as run artifacts;
+# with the name of a tag that already exists it also releases them.
 on:
   push:
     tags: ["v*"]
-  # a manual run can pick platforms; with a tag name it also makes the draft release (the tag is made on publish)
   workflow_dispatch:
     inputs:
       platforms:
         description: "Platforme (kommasepareret: linux,windows,macos)"
-        default: "linux,windows,macos"
+        default: "linux,windows"
       tag:
-        description: "Tag for udkastet, fx v2.0.0-alpha.3 (tomt = kun byg)"
+        description: "Eksisterende tag, der skal udgives, fx v2.0.0-alpha.5 (tomt = kun byg)"
         default: ""
 
 permissions:
@@ -20,7 +24,7 @@ permissions:
 
 jobs:
   plan:
-    # which platforms to build: all on a tag push, the chosen ones on a manual run
+    # which platforms to build: Linux and Windows on a tag push, the chosen ones on a manual run
     runs-on: ubuntu-22.04
     outputs:
       matrix: ${{ steps.m.outputs.matrix }}
@@ -39,7 +43,7 @@ jobs:
           echo "skip=$skip" >> "$GITHUB_OUTPUT"
       - id: m
         env:
-          WANT: ${{ inputs.platforms || 'linux,windows,macos' }}
+          WANT: ${{ inputs.platforms || 'linux,windows' }}
           ALL: '[{"name": "linux", "os": "ubuntu-22.04", "variant": "standard", "ort": "cpu", "ortsrc": "libonnxruntime.so.1.31.1", "ortdst": "ort/libonnxruntime.so.1", "features": "cuda,tensorrt", "bundles": "appimage,deb,rpm"}, {"name": "windows", "os": "windows-latest", "variant": "standard", "ort": "win-cpu", "ortsrc": "*.dll", "ortdst": "ort/", "features": "cuda,tensorrt", "bundles": "nsis,msi"}, {"name": "macos", "os": "macos-15", "variant": "standard", "ort": "osx-arm64", "ortsrc": "libonnxruntime.1.31.1.dylib", "ortdst": "ort/libonnxruntime.dylib", "features": "coreml", "bundles": "dmg,app"}]'
         run: |
           echo "matrix=$(jq -c --arg want ",$WANT," '{include: [.[] | select(.name as $n | $want | contains("," + $n + ","))]}' <<< "$ALL")" >> "$GITHUB_OUTPUT"
@@ -162,7 +166,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    # a draft release for a v* tag push, or for a manual run that names a tag (without one it only builds)
+    # the release for a v* tag push, or for a manual run that names an existing tag (without one it only builds)
     if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
     needs: build
     runs-on: ubuntu-22.04
@@ -185,10 +189,10 @@ jobs:
       - name: Checksums
         run: |
           cd artifacts && find installers-* -type f ! -name "*.sig" -exec sha256sum {} \; | sed 's#installers-[^/]*/##' > ../SHA256SUMS.txt
-      - name: Draft release
+      - name: Release
         uses: softprops/action-gh-release@v2
         with:
-          draft: true
+          draft: false
           tag_name: ${{ inputs.tag || github.ref_name }}
           target_commitish: ${{ github.sha }}
           prerelease: ${{ contains(inputs.tag || github.ref_name, '-') }}
@@ -197,3 +201,15 @@ jobs:
             artifacts/installers-*/*
             manifests/*.json
             SHA256SUMS.txt
+
+  flatpak:
+    # a release made with the workflow's token starts no other workflow, so the Flatpak repo is updated from here
+    needs: publish
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/flatpak-repo.yml
+    with:
+      tag: ${{ inputs.tag || github.ref_name }}
+    secrets: inherit

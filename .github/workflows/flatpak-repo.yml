@@ -15,6 +15,12 @@ on:
       tag:
         description: "Release-tag, fx v2.0.0-alpha.3 (tomt = nyeste release)"
         default: ""
+  # called by release.yml after it published a release
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        default: ""
 
 permissions:
   contents: read
