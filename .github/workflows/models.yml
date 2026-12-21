@@ -46,7 +46,7 @@ jobs:
         run: tools/convert/run.sh tools/convert/build_models.py --out models
       - name: Files must match the committed manifest (reproducible build)
         run: git diff --exit-code models/manifest.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: models
           path: |
@@ -63,7 +63,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: models
           path: models

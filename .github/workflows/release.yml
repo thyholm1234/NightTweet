@@ -155,7 +155,7 @@ jobs:
           ls -la out
           # the installers must stay small (ADR-025): models and the CUDA runtime are fetched by the app
           for f in out/*; do s=$(wc -c < "$f"); if [ "$s" -gt 200000000 ]; then echo "::error::$f is $s bytes"; exit 1; fi; done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: installers-${{ matrix.name }}
           path: out/*
@@ -168,7 +168,7 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: installers-*
           path: artifacts
