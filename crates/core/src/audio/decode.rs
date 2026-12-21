@@ -98,7 +98,11 @@ impl Symphonia {
             .map_err(unsupported)?;
         let no_track = || Error::UnsupportedFormat("ingen lydspor".into());
         let track = format.default_track(TrackType::Audio).ok_or_else(no_track)?;
-        let params = track.codec_params.as_ref().and_then(|p| p.audio()).ok_or_else(no_track)?;
+        let params = track
+            .codec_params
+            .as_ref()
+            .and_then(|p| p.audio())
+            .ok_or_else(no_track)?;
         let rate = params
             .sample_rate
             .ok_or_else(|| Error::UnsupportedFormat("ukendt samplerate".into()))?;
