@@ -8,6 +8,8 @@ import { parseLabel } from "./species.js";
 import { registerMelSpecLayer } from "./birdnet-layer.js";
 import { chirpityKernels, chirpitySpec } from "./chirpity-spec.js";
 import { engine, detect, transport } from "./transport/index.js";
+/** Firefox (also in a worker): TF.js' WebGPU backend is not used there unless the person picks it (see loadTf). */
+const FIREFOX = typeof navigator !== "undefined" && /\bFirefox\//.test(navigator.userAgent || "");
 import { openOnnxRunner, fetchFile as fetchOnnxFile, removeFile as removeOnnxFile, resetSessions as resetOnnx } from "./onnx.js";
 
 const DB_NAME = "nattraek", DB_VER = 1, STORE = "models";
@@ -133,11 +135,15 @@ export function loadTf(prefer) {
       tf.wasm.setWasmPaths("/assets/vendor/wasm/");
       wasmOk = true;
     } catch { /* optional */ }
-    prefer = prefer || self.__tfBackend || (store.get("nattraek.perf", null) || {}).backend;   // chosen by "Optimér" on the System page
+    const perf = store.get("nattraek.perf", null) || {};
+    prefer = prefer || self.__tfBackend || perf.backend;   // chosen by "Optimér" on the System page
+    // Firefox: TF.js on WebGPU lost the graphics card ("Mapping WebGPU buffer failed: Context lost") where Chrome
+    // worked, so there WebGPU is only used when the person picked it under "Avanceret"
+    if (prefer === "webgpu" && FIREFOX && !perf.manual && !self.__tfBackend) prefer = "webgl";
     // the worker pool and the native engine are ways of running, not tf backends: the main thread uses WebGL
     if (prefer === "pool" || prefer === "native" || /^onnx-/.test(prefer || "") || (prefer === "webgpu" && !allowGpu)) prefer = "webgl";
     const bad = new Set(store.get("nattraek.badbackends", []));
-    const order = [...(prefer ? [prefer] : []), "webgl", ...(allowGpu ? ["webgpu"] : []), "wasm", "cpu"]
+    const order = [...(prefer ? [prefer] : []), "webgl", ...(allowGpu && !FIREFOX ? ["webgpu"] : []), "wasm", "cpu"]
       .filter((b) => b !== "wasm" || wasmOk).filter((b, i, a) => a.indexOf(b) === i && (!bad.has(b) || b === "cpu"));
     // getBackend() throws while the preferred backend has not started, so success is tracked here instead
     let started = false;
@@ -151,12 +157,8 @@ export function loadTf(prefer) {
     }
     if (!started) { await tf.setBackend("cpu"); await tf.ready(); }
     try { tf.enableProdMode(); } catch { /* ignore */ }   // skips debug checks
-    // Firefox pays a fixed price per WebGPU submit (every call crosses to its GPU process). TF.js submits every 15
-    // programs and BirdNET runs ~1055 per batch, so Firefox was ~3× slower than Chrome at 16 windows. Fewer, bigger
-    // submits brought it level with Chrome at 64 windows (GTX 1650). Chrome is left on TF.js' default.
-    try {
-      if (tf.getBackend() === "webgpu" && /\bFirefox\//.test(navigator.userAgent)) tf.env().set("WEBGPU_DEFERRED_SUBMIT_BATCH_SIZE", 200);
-    } catch { /* flag missing in this TF.js version */ }
+    // (Firefox used to batch 200 WebGPU submits into one for speed; those long submits are the likeliest reason it lost
+    // the graphics card, so TF.js' default is used everywhere now)
     return { tf, backend: tf.getBackend() };
   })();
   tfPromise.catch(() => (tfPromise = null));   // a failed start may be retried
@@ -772,7 +774,8 @@ export async function benchmarkBackends(rec, onStatus = () => {}) {
       catch (err) { row("onnx-" + ep, "", 0, { error: err.message || String(err) }); }
     }
   } else if (browserOk) {
-  for (const b of ["webgl", ...(navigator.gpu ? ["webgpu"] : [])]) {
+  if (navigator.gpu && FIREFOX) row("webgpu", "", 0, { error: "springes over i Firefox, hvor grafikkortet mistede forbindelsen (Context lost). WebGL bruges i stedet; WebGPU kan stadig vælges under Avanceret" });
+  for (const b of ["webgl", ...(navigator.gpu && !FIREFOX ? ["webgpu"] : [])]) {
     let g;
     for (let attempt = 0; attempt < 2; attempt++) {
       try { g = await benchIsolated(b, rec, false, onStatus); } catch (err) { g = { rows: [], best: null, error: err.message }; }
