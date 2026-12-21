@@ -4,7 +4,7 @@ members = ["crates/dsp", "crates/core", "crates/server", "crates/headless", "src
 default-members = ["crates/dsp", "crates/core", "crates/server", "crates/headless"]
 
 [workspace.package]
-version = "2.0.0-alpha.3"
+version = "2.0.0-alpha.4"
 edition = "2021"
 license = "AGPL-3.0-or-later"
 rust-version = "1.92"

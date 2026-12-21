@@ -2563,7 +2563,7 @@ dependencies = [
 
 [[package]]
 name = "nattraek-core"
-version = "2.0.0-alpha.3"
+version = "2.0.0-alpha.4"
 dependencies = [
  "flate2",
  "hex",
@@ -2588,7 +2588,7 @@ dependencies = [
 
 [[package]]
 name = "nattraek-desktop"
-version = "2.0.0-alpha.3"
+version = "2.0.0-alpha.4"
 dependencies = [
  "log",
  "nattraek-core",
@@ -2611,14 +2611,14 @@ dependencies = [
 
 [[package]]
 name = "nattraek-dsp"
-version = "2.0.0-alpha.3"
+version = "2.0.0-alpha.4"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "nattraek-headless"
-version = "2.0.0-alpha.3"
+version = "2.0.0-alpha.4"
 dependencies = [
  "clap",
  "hex",
@@ -2633,7 +2633,7 @@ dependencies = [
 
 [[package]]
 name = "nattraek-server"
-version = "2.0.0-alpha.3"
+version = "2.0.0-alpha.4"
 dependencies = [
  "argon2",
  "axum",
