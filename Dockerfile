@@ -11,6 +11,7 @@ FROM python:3.12-slim AS web
 WORKDIR /app
 COPY build.py LICENSE THIRD_PARTY_NOTICES.md ./
 COPY src ./src
+COPY tools/fetch_ort_web.py tools/fetch_ort_web.py
 RUN pip install --no-cache-dir brotli && python3 build.py
 
 # ---- 2. the server binary
