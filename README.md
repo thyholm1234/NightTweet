@@ -20,6 +20,7 @@ Lydfilerne forlader aldrig dit eget udstyr.
 - **Filtre:** sikkerhedstærskel, lydtype, geofilter efter sted og uge, artslister, frekvensbånd og støjfilter.
 - **Indtastning ved markøren.** Du skriver art, antal kald og et estimat af antal fugle og trykker <kbd>Enter</kbd>. Tidspunktet tages fra optagelsens starttid og positionen i filen.
 - **Optælling.** Hele natten, før og efter midnat og hele klokketimer ligesom på Trektellen. Det hele kan eksporteres som CSV, Raven, Audacity eller eBird.
+- **Lydkvalitet som på xeno-canto.** Analysevinduet måler markeringens vægtede signal/støj-forhold i dB(ISO/ITU) og foreslår en kvalitet fra A til E.
 - **Lignende lyde og egen model.** Ud fra modellens embeddings kan du finde kald, der ligner, og træne din egen lille klassifikator.
 
 ## Vælg udgave
@@ -206,5 +207,6 @@ Modellerne gøres om til ONNX uden at ændre vægtene. `tests/golden/` sammenlig
 - **Nighthawk** 0.3.1 (natlige trækkald i Amerika, 130 arter): Van Doren, Farnsworth, Stone, Osterhaus, Drucker & Van Horn, [bmvandoren/Nighthawk](https://github.com/bmvandoren/Nighthawk). **CC BY-NC 4.0** (ikke-kommerciel).
 - **BirdNET+ V3.0**: Lasseck, Eibl, Klinck & Kahl (2026), *BirdNET+ V3.0 model files* (3.0.1), Zenodo, doi:10.5281/zenodo.24362980. **BirdNET+ Geomodel V4.1**: Kahl, Mauermann, Lasseck, Wood & Klinck, [birdnet-team/geomodel](https://github.com/birdnet-team/geomodel).
 - **Perch v2**: Google Research (bird-vocalization-classifier). ONNX-udgaven er lavet af Justin Chu ([justinchuby/Perch-onnx](https://huggingface.co/justinchuby/Perch-onnx)), og klasselisten kommer fra [tphakala/Perch-v2](https://huggingface.co/tphakala/Perch-v2).
+- **Lydkvalitet (vægtet SNR, A–E)**: metoden er Ulf Elmans, [Weighted SNR as a quantitative guide tool in rating perceived recording sound quality A-E](https://xeno-canto.org/article/275) (xeno-canto), kendt fra hans Audacity-plugin wSNR. Vægtningskurverne er artiklens filterdata; koden er Nattræks egen.
 
 Lydprøverne i `tests/golden/` og eksemplet på skærmbilledet er Creative Commons-optagelser fra [xeno-canto](https://xeno-canto.org). Ophavspersoner og licenser står i `tests/golden/SOURCES.md`. Krediteringen vises også under «Om» i appen. TensorFlow.js og dets WebAssembly-backend er Apache 2.0, og ONNX Runtime er MIT.

@@ -4,6 +4,8 @@ import { $, $$, esc, toast, fmtClock } from "./common.js";
 import { makeLut, COLORMAPS } from "./render.js";
 import { analyse, ensureModel } from "./models.js";
 import { mountPiberGuide, isPipit } from "./piber-guide.js";
+import { weightedSnr } from "./wsnr.js";
+import { isNative, openUrl } from "./transport/tauri.js";
 
 const DB_FLOOR = -120, DB_CEIL = -15;
 const nf = (x, d = 1) => (Number.isFinite(x) ? x.toLocaleString("da-DK", { minimumFractionDigits: d, maximumFractionDigits: d }) : "–");
@@ -143,6 +145,7 @@ function paintImage(canvas, img, w, h, lut, gain, contrast) {
 
 // ---------------------------------------------------------------- the window
 const CTX_PAD = [0, 0.25, 0.5, 1, 2];
+const NOISE_PAD = 5;   // seconds on each side of the marking where the background noise of the SNR is looked for
 
 export async function openAnalysis(ctx) {
   const { src, engine, view } = ctx;
@@ -195,6 +198,9 @@ export async function openAnalysis(ctx) {
         <div class="an-panel" id="an-panel-pg" role="tabpanel" aria-labelledby="an-tab-pg" data-an-panel="pg" hidden></div>
         <div class="an-panel" id="an-panel-m" role="tabpanel" aria-labelledby="an-tab-m" data-an-panel="m">
         <section aria-labelledby="an-m1"><h3 id="an-m1">Måling af markeringen</h3><dl class="an-dl" data-an-sel></dl></section>
+        <section aria-labelledby="an-m6"><h3 id="an-m6">Lydkvalitet <span class="small muted">(vægtet SNR, xeno-canto A–E)</span></h3>
+          <div data-an-snr aria-live="polite"><p class="muted small">Måler …</p></div>
+        </section>
         <section aria-labelledby="an-m2"><h3 id="an-m2">Måleramme <span class="small muted">(træk i spektrogrammet)</span></h3>
           <dl class="an-dl" data-an-meas><dd class="muted">Træk en ramme omkring et kald for at måle varighed, frekvenser og niveau.</dd></dl>
           <div class="btn-line"><button class="btn btn-sm" type="button" data-an-measall>Mål hele markeringen</button> <button class="btn btn-sm" type="button" data-an-measclear>Fjern ramme</button></div>
@@ -223,7 +229,7 @@ export async function openAnalysis(ctx) {
     </div>`;
   document.body.appendChild(dlg);
   const q = (s) => $(s, dlg);
-  const el = { plot: q("[data-an-plot]"), canvas: q("[data-an-canvas]"), ov: q("[data-an-ov]"), fax: q("[data-an-fax]"), tax: q("[data-an-tax]"), wave: q("[data-an-wave]"), spectrum: q("[data-an-spectrum]"), hover: q("[data-an-hover]"), sub: q("[data-an-sub]"), selDl: q("[data-an-sel]"), measDl: q("[data-an-meas]"), ids: q("[data-an-ids]"), play: q("[data-an-play]") };
+  const el = { plot: q("[data-an-plot]"), canvas: q("[data-an-canvas]"), ov: q("[data-an-ov]"), fax: q("[data-an-fax]"), tax: q("[data-an-tax]"), wave: q("[data-an-wave]"), spectrum: q("[data-an-spectrum]"), hover: q("[data-an-hover]"), sub: q("[data-an-sub]"), selDl: q("[data-an-sel]"), snr: q("[data-an-snr]"), measDl: q("[data-an-meas]"), ids: q("[data-an-ids]"), play: q("[data-an-play]") };
   const inputs = Object.fromEntries($$("[data-an]", dlg).map((c) => [c.dataset.an, c]));
   const setInputs = () => { inputs.pad.value = String(CTX_PAD.reduce((b, p) => (Math.abs(p - st.pad) < Math.abs(b - st.pad) ? p : b), 0)); inputs.fLo.value = st.fLo; inputs.fHi.value = st.fHi; inputs.fft.value = st.fft; inputs.cmap.value = st.cmap; inputs.gain.value = st.gain; inputs.contrast.value = st.contrast; inputs.rate.value = String(st.rate); inputs.loop.checked = st.loop; inputs.filter.checked = st.filter; };
   setInputs();
@@ -350,6 +356,43 @@ export async function openAnalysis(ctx) {
     ].join("");
     drawSpectrum(m.spec);
   }
+  // sound quality: the marking's strongest sound against the quietest moment in and around it. Always the unfiltered
+  // sound (a band filter would remove noise and flatter the recording), so it is measured once per window.
+  let snr = null;
+  async function measureSnr() {
+    const a = Math.max(0, sel.t0 - NOISE_PAD), b = Math.min(src.duration, sel.t1 + NOISE_PAD), sr = src.sampleRate;
+    try {
+      const x = await src.read(a, b);
+      const m = await weightedSnr(x, sr, Math.round((sel.t0 - a) * sr), Math.min(x.length, Math.round((sel.t1 - a) * sr)), () => !dlg.open);
+      if (!dlg.open) return;
+      if (!m || m.silent) {
+        el.snr.innerHTML = `<p class="muted small">${m ? "Kan ikke måles: der er pauser med helt digital stilhed i eller omkring markeringen, så baggrundsstøjen kendes ikke." : "Kan ikke måles: der er for lidt lyd i og omkring markeringen."}</p>`;
+        return;
+      }
+      snr = m;
+      const notes = [
+        m.dense && "Tæt lydbillede: der er næsten ingen pauser uden andre lyde, så støjen er svær at måle, og tallet er usikkert.",
+        m.clipped && "Lyden er overstyret i markeringen.",
+        m.lowRate && `Optagelsen har kun frekvenser op til ${fmtHz(sr / 2)}, så støjen kan være undervurderet.`,
+      ].filter(Boolean);
+      el.snr.innerHTML = `<dl class="an-dl">${[
+        row("Foreslået kvalitet", `<b class="an-grade" data-grade="${m.grade}">${m.grade}</b>`),
+        row("SNR", `${m.snr} dB(ISO/ITU)`),
+        row("Signal (ISO 226)", fmtDb(m.signalDb)),
+        row("Støj (ITU-R 468)", fmtDb(m.noiseDb)),
+      ].join("")}</dl>
+        ${notes.map((t) => `<p class="small an-snr-note">${t}</p>`).join("")}
+        <p class="small muted">Kraftigste lyd i markeringen mod det stilleste øjeblik i og op til ${NOISE_PAD} s omkring den. Måles altid uden båndfilter. Metode: Ulf Elman (wSNR), <a class="an-src" href="https://xeno-canto.org/article/275" target="_blank" rel="noopener">artikel på xeno-canto ↗</a></p>
+        <div class="btn-line"><button class="btn btn-sm" type="button" data-an-snrcopy title="Kopiér teksten til bemærkningsfeltet på xeno-canto">Kopiér “SNR ${m.snr}dB(ISO/ITU)”</button></div>`;
+    } catch (err) { console.warn(err); if (dlg.open) el.snr.innerHTML = `<p class="muted small">Kunne ikke måles: ${esc(err.message)}</p>`; }
+  }
+  el.snr.addEventListener("click", async (e) => {
+    const link = e.target.closest("a.an-src");
+    if (link) { if (isNative()) { e.preventDefault(); openUrl(link.href).catch(() => {}); } return; }
+    if (!snr || !e.target.closest("[data-an-snrcopy]")) return;
+    const text = `SNR ${snr.snr}dB(ISO/ITU)`;
+    try { await navigator.clipboard.writeText(text); toast(`Kopieret: ${text}`); } catch { toast(`Kunne ikke kopiere – skriv selv: ${text}`, 6000); }
+  });
   function measureBox() {
     const m = st.meas;
     if (!m || !st.img) { el.measDl.innerHTML = `<dd class="muted">Træk en ramme omkring et kald for at måle varighed, frekvenser og niveau.</dd>`; return; }
@@ -544,6 +587,7 @@ export async function openAnalysis(ctx) {
       ["Laveste viste frekvens (Hz)", Math.round(st.fLo)], ["Højeste viste frekvens (Hz)", Math.round(st.fHi)], ["Tydeligste frekvens (Hz)", Math.round(m.peakHz)], ["Niveau ved tydeligste frekvens (dBFS)", m.peakLevel.toFixed(1)],
       ["-10 dB nedre (Hz)", Math.round(m.bw10[0])], ["-10 dB øvre (Hz)", Math.round(m.bw10[1])], ["-20 dB nedre (Hz)", Math.round(m.bw20[0])], ["-20 dB øvre (Hz)", Math.round(m.bw20[1])],
       ["Tyngdepunkt (Hz)", Math.round(m.centroid)], ["Højeste udslag (dBFS)", m.peakAmp.toFixed(1)], ["RMS (dBFS)", m.rms.toFixed(1)], ["Båndfilter brugt", st.filter ? "ja" : "nej"]];
+    if (snr) rows.push(["SNR (dB(ISO/ITU), uden båndfilter)", snr.snr], ["Foreslået lydkvalitet (A–E)", snr.grade], ["SNR usikker (tæt lydbillede)", snr.dense ? "ja" : "nej"]);
     saveBlob(selName(ctx, "csv"), new Blob(["﻿" + rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" }));
     toast("Målinger gemt som CSV");
   }
@@ -583,6 +627,7 @@ export async function openAnalysis(ctx) {
   dlg.showModal();
   if (ctx.guide) showTab("pg");
   await refresh(true);
+  measureSnr();
   if (!ctx.guide) q("[data-an-close]").focus();
   return { close };
 }

@@ -57,6 +57,7 @@ unchanged files from that server (checked against the same SHA-256) and run them
 | Test clips and the README screenshot recording | `tests/golden/clips` | Recordists on [xeno-canto](https://xeno-canto.org); per-file credit in `tests/golden/SOURCES.md` | CC0, CC BY-NC-SA 4.0 (as listed per file) |
 | Nighthawk species list, eBird taxonomy, calibrations | used by `tools/convert` | [bmvandoren/Nighthawk](https://github.com/bmvandoren/Nighthawk) | CC BY-NC 4.0 |
 | Pipit call criteria and range tables (Piberguide) | `src/assets/data/piber-guide.json`, used by `src/assets/js/piber-guide.js` | Henrik Böhmer (2024), [Bestemmelse af bjergpiber på stemmen – hvad skal der til?](https://beta.netfugl.dk/artikler/3076/bestemmelse-af-bjergpiber-paa-stemmen-hvad-skal-der-til), Netfugl.dk; Ralph Martin (2013), [Identification of Olive-backed and Tree Pipit by call](https://avesrares.wordpress.com/2013/09/27/identification-of-olive-backed-and-tree-pipit-by-call/). Structure from two worksheets ("Værktøj til Piberbestemmelse") made by a Nattræk user | Facts (formulas and measured ranges) cited with attribution; the criteria are paraphrased in Danish, no text from the articles is copied. Each criterion links to its source |
+| ISO 226 (80 phon) and ITU-R 468 weighting curves, and the A–E limits for weighted SNR | `src/assets/js/wsnr.js` | Ulf Elman, [Weighted SNR as a quantitative guide tool in rating perceived recording sound quality A-E](https://xeno-canto.org/article/275), xeno-canto, and the filter files published with it | Facts (standard curves and limits) cited with attribution |
 
 ## Software
 
@@ -82,6 +83,10 @@ specification the model imposes (frame length, step, window, scaling), with its 
   Chirpity-Electron's WebGPU FFT kernels, which credit georg95's
   [tfjs-fast-fft](https://github.com/georg95/tfjs-fast-fft). That version was removed on 2026-12-19 and replaced by
   the current one, which uses a different algorithm and shares no code with either.
+* `src/assets/js/wsnr.js`: weighted SNR in dB(ISO/ITU), the method of Ulf Elman's article and of his Audacity plug-in
+  wSNR (GPL 2.0 or later). No code from the plug-in is copied, but the lengths of the measuring windows and
+  the tests for dense soundscapes, silent pauses and clipping follow it. The weighting is done with FIR filters made
+  from the published curves, where the plug-in approximates them with IIR filters.
 
 Ideas and features that are common in nocturnal-migration software, and that Chirpity also has (spectrogram review,
 per-hour totals for Trektellen, export to Raven, Audacity and eBird, a location and week filter), are implemented
