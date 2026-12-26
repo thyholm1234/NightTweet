@@ -12,7 +12,7 @@
     "format:check": "prettier --check \"tests/**/*.{js,mjs}\" \"tools/**/*.mjs\""
   },
   "devDependencies": {
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@tensorflow/tfjs-node": "^4.22.0"
   }
 }
